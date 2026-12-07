@@ -123,15 +123,22 @@ function parseRateChanges(lines, catalog) {
     const category = categoryForHeading(raw, catalog);
     if (category) {
       activeCategory = category;
-      activeSubheading = "";
+      activeSubheading = category === "Sofa Cleaning" ? "Sofa Cleaning" : "";
       continue;
     }
     const price = findPrice(raw);
     if (price === null) {
       const headingNorm = normalize(raw);
-      if (headingNorm.length >= 3 && headingNorm.length <= 28 &&
-          names.some(x => x.p[0] === activeCategory && x.name.startsWith(headingNorm))) {
-        activeSubheading = raw;
+      const groupAliases = {
+        "skirtshort":"Short Skirt", "skirtlong":"Long Skirt",
+        "towels":"Towel", "covers":"Cover", "cushioncovers":"Cushion Cover",
+        "helmetcleaning":"Helmet", "curtainheavydutycleaning":"Heavy Duty"
+      };
+      const groupName = groupAliases[headingNorm] || raw;
+      const groupNorm = normalize(groupName);
+      if (headingNorm.length >= 3 && headingNorm.length <= 40 &&
+          names.some(x => x.p[0] === activeCategory && x.name.startsWith(groupNorm))) {
+        activeSubheading = groupName;
       }
       continue;
     }
@@ -145,6 +152,13 @@ function parseRateChanges(lines, catalog) {
     // Prefer exact names first; then allow reordered group/variant labels (e.g. "Quilt / Single Cover").
     let candidates = inCategory.filter(x => x.name === rowNorm || x.name === combinedNorm);
     if (!candidates.length) candidates = inCategory.filter(x => tokenKey(x.p[1]) === combinedKey);
+    if (!candidates.length && activeSubheading) {
+      const combinedTokens = new Set(combinedKey.split("|"));
+      candidates = inCategory.filter(x => {
+        const itemTokens = tokenKey(x.p[1]).split("|");
+        return itemTokens.length >= 2 && itemTokens.every(token => combinedTokens.has(token));
+      });
+    }
     if (!candidates.length && !activeSubheading) candidates = inCategory.filter(x => tokenKey(x.p[1]) === rowKey);
     if (!candidates.length && !activeCategory) {
       candidates = names.filter(x => x.name === rowNorm || x.name === combinedNorm);
