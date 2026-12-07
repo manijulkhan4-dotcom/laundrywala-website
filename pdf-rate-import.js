@@ -91,8 +91,8 @@ function categoryForHeading(text, catalog) {
   const n = normalize(text);
   const aliases = [
     { test: /starch/, category: "Starch" },
-    { test: /drycleaning.*men|men.*drycleaning/, category: "Men’s Dry Cleaning" },
     { test: /drycleaning.*women|women.*drycleaning/, category: "Women’s Dry Cleaning" },
+    { test: /drycleaning.*men|men.*drycleaning/, category: "Men’s Dry Cleaning" },
     { test: /drycleaning.*kids|kids.*drycleaning|children.*drycleaning/, category: "Kids’ Dry Cleaning" },
     { test: /householddrycleaning/, category: "Household – Dry Cleaning" },
     { test: /accessoriesdrycleaning/, category: "Accessories – Dry Cleaning" },
