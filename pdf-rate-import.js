@@ -80,42 +80,94 @@ async function extractPdfLines(file) {
   return { pageCount: pdf.numPages, lines: allLines };
 }
 function findPrice(line) {
-  const matches = [...line.matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)|(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
-  if (!matches.length) return null;
-  const last = matches[matches.length - 1];
-  const value = Number(String(last[1] || last[2]).replace(/,/g, ""));
-  return Number.isFinite(value) && value >= 0 && value <= 100000 ? value : null;
+  // Never treat an arbitrary number (page number, quantity, garment size) as a price.
+  const matches = [...String(line).matchAll(/(?:₹|Rs\\.?\\s*)\\s*(\\d{1,5}(?:,\\d{3})*(?:\\.\\d{1,2})?)/gi)];
+  if (matches.length !== 1) return null;
+  const value = Number(matches[0][1].replace(/,/g, ""));
+  return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
+}
+
+function categoryForHeading(text, catalog) {
+  const n = normalize(text);
+  const aliases = [
+    { test: /starch/, category: "Starch" },
+    { test: /drycleaning.*men|men.*drycleaning/, category: "Men’s Dry Cleaning" },
+    { test: /drycleaning.*women|women.*drycleaning/, category: "Women’s Dry Cleaning" },
+    { test: /drycleaning.*kids|kids.*drycleaning|children.*drycleaning/, category: "Kids’ Dry Cleaning" },
+    { test: /householddrycleaning/, category: "Household – Dry Cleaning" },
+    { test: /accessoriesdrycleaning/, category: "Accessories – Dry Cleaning" },
+    { test: /laundrybykg|bykglaundry/, category: "Laundry – By KG" },
+    { test: /ironing/, category: "Ironing" },
+    { test: /shoe.*helmet|helmet.*shoe/, category: "Shoe & Helmet Cleaning" },
+    { test: /sofacleaning/, category: "Sofa Cleaning" },
+    { test: /carpetcleaning/, category: "Carpet Cleaning" },
+    { test: /curtaincleaning/, category: "Curtain Cleaning" }
+  ];
+  const found = aliases.find(x => x.test.test(n));
+  if (found) {
+    const actual = catalog.find(p => normalize(p[0]) === normalize(found.category));
+    if (actual) return actual[0];
+  }
+  return catalog.find(p => normalize(p[0]) === n)?.[0] || "";
 }
 function parseRateChanges(lines, catalog) {
-  const categories = [...new Set(catalog.map(p => p[0]))].sort((a,b) => b.length-a.length);
   const seen = new Map();
+  const rows = [];
   let activeCategory = "";
+  let activeSubheading = "";
+  const names = catalog.map((p,index) => ({ p, index, name: normalize(p[1]) }));
   for (const line of lines) {
-    const lineNorm = normalize(line.text);
-    const heading = categories.find(c => {
-      const n = normalize(c);
-      return lineNorm === n || (lineNorm.includes(n) && lineNorm.length <= n.length + 18);
-    });
-    if (heading) activeCategory = heading;
-    const price = findPrice(line.text);
-    if (price === null) continue;
-    const candidates = catalog.map((p,index) => ({p,index,name:normalize(p[1]),category:p[0]}))
-      .filter(x => x.name.length >= 3 && lineNorm.includes(x.name));
-    if (!candidates.length) continue;
-    let narrowed = candidates.filter(x => x.category === activeCategory);
-    if (!narrowed.length && candidates.length === 1) narrowed = candidates;
-    if (narrowed.length !== 1) continue;
-    const match = narrowed[0];
-    const key = match.index;
-    const previous = seen.get(key);
-    if (!previous || line.text.length > previous.source.length) {
-      seen.set(key, { index:key, category:match.p[0], name:match.p[1], oldPrice:Number(match.p[2]), newPrice:price, unit:match.p[3], page:line.page, source:line.text });
+    const raw = String(line.text || "").trim();
+    if (!raw) continue;
+    const category = categoryForHeading(raw, catalog);
+    if (category) {
+      activeCategory = category;
+      activeSubheading = "";
+      continue;
+    }
+    const price = findPrice(raw);
+    if (price === null) {
+      const headingNorm = normalize(raw);
+      if (headingNorm.length >= 3 && headingNorm.length <= 28 &&
+          names.some(x => x.p[0] === activeCategory && x.name.startsWith(headingNorm))) {
+        activeSubheading = raw;
+      }
+      continue;
+    }
+    const withoutPrice = raw.replace(/(?:₹|Rs\\.?\\s*)\\s*\\d{1,5}(?:,\\d{3})*(?:\\.\\d{1,2})?/i, " ").trim();
+    const rowNorm = normalize(withoutPrice);
+    const combinedNorm = normalize(activeSubheading + " " + withoutPrice);
+    let candidates = names.filter(x => x.p[0] === activeCategory &&
+      (x.name === rowNorm || rowNorm.includes(x.name) || x.name === combinedNorm || combinedNorm.includes(x.name)));
+    if (!candidates.length && !activeCategory) {
+      candidates = names.filter(x => x.name === rowNorm || rowNorm.includes(x.name));
+    }
+    const unique = [...new Map(candidates.map(x => [x.index, x])).values()];
+    const record = {
+      category: activeCategory || (unique.length === 1 ? unique[0].p[0] : ""),
+      source: raw, page: line.page, newPrice: price,
+      status: unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
+      index: unique.length === 1 ? unique[0].index : null,
+      name: unique.length === 1 ? unique[0].p[1] : withoutPrice,
+      oldPrice: unique.length === 1 ? Number(unique[0].p[2]) : null,
+      unit: unique.length === 1 ? unique[0].p[3] : ""
+    };
+    rows.push(record);
+    if (unique.length === 1) {
+      const key = unique[0].index;
+      if (!seen.has(key)) seen.set(key, record);
+      else seen.set(key, { ...record, status: "Duplicate PDF row — manual review", index: null, oldPrice: null });
     }
   }
-  const changes = [...seen.values()].filter(x => x.oldPrice !== x.newPrice);
-  const unchanged = [...seen.values()].filter(x => x.oldPrice === x.newPrice).length;
-  return { changes, unchanged, matched: seen.size, total: catalog.length };
+  const safeRows = [...seen.values()].filter(x => x.index !== null);
+  const changes = safeRows.filter(x => x.oldPrice !== x.newPrice).map(x => ({
+    index:x.index, category:x.category, name:x.name, oldPrice:x.oldPrice,
+    newPrice:x.newPrice, unit:x.unit, page:x.page, source:x.source
+  }));
+  const unchanged = safeRows.filter(x => x.oldPrice === x.newPrice).length;
+  return { changes, unchanged, matched:safeRows.length, total:catalog.length, rows };
 }
+
 async function readPdf() {
   const input = document.getElementById("lw-rate-pdf");
   const file = input && input.files && input.files[0];
@@ -146,15 +198,19 @@ async function readPdf() {
       '<span style="background:#fff4d6;color:#725000;padding:7px 10px;border-radius:8px;font-weight:700">' + (result.total-result.matched) + ' not matched / review manually</span></div>' +
       '<p style="font-size:13px;color:#63758a">Read ' + extracted.pageCount + ' pages. Only clearly matched existing items are proposed. Unmatched items are not changed automatically.</p>';
     const preview = document.getElementById("lw-pdf-preview");
+    const reviewRows = result.rows.map(x => {
+      const oldValue = x.oldPrice == null ? "—" : "₹" + Number(x.oldPrice).toLocaleString("en-IN");
+      const statusColor = x.status === "Matched" ? "#17633a" : "#9a5b00";
+      return '<tr style="border-bottom:1px solid #e1e8ef"><td style="padding:8px">' + esc(x.category || "Section not identified") + '</td><td style="padding:8px">' + esc(x.name) + '</td><td style="padding:8px;text-align:right">' + oldValue + '</td><td style="padding:8px;text-align:right;font-weight:800">₹' + Number(x.newPrice).toLocaleString("en-IN") + '</td><td style="padding:8px">' + x.page + '</td><td style="padding:8px;color:' + statusColor + ';font-weight:700">' + esc(x.status) + '</td></tr>';
+    }).join("");
+    preview.innerHTML = result.rows.length
+      ? '<p style="font-size:13px;color:#63758a">Complete PDF rate-row review. Only uniquely matched rows with explicit ₹/Rs prices can be proposed. Unmatched, ambiguous and duplicate rows are never auto-updated.</p><table style="width:100%;border-collapse:collapse;background:white;font-size:13px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF service row</th><th style="padding:9px;text-align:right">Current</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Review status</th></tr></thead><tbody>' + reviewRows + '</tbody></table>'
+      : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
     if (pendingChanges.length) {
-      preview.innerHTML = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category / Service</th><th style="padding:9px;text-align:right">Current</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">PDF page</th></tr></thead><tbody>' +
-        pendingChanges.map((x,i) => '<tr style="border-bottom:1px solid #e1e8ef"><td style="padding:8px">' + esc(x.category + " / " + x.name) + '</td><td style="padding:8px;text-align:right">₹' + x.oldPrice.toLocaleString("en-IN") + '</td><td style="padding:8px;text-align:right;font-weight:800;color:#147a43">₹' + x.newPrice.toLocaleString("en-IN") + '</td><td style="padding:8px">' + x.page + '</td></tr>').join("") +
-        '</tbody></table>';
       approveButton.disabled = false;
-      setStatus("Review every proposed price below. Nothing has been saved yet.");
+      setStatus("Review the full PDF row list. Only the matched price changes below are eligible for approval.");
     } else {
-      preview.innerHTML = '<p style="padding:12px;background:#fff4d6;border-radius:8px">No confident price changes were found. Nothing has been changed.</p>';
-      setStatus("No changes are ready to approve. Check whether the PDF contains selectable text and matching service names.", true);
+      setStatus("No safe price changes are ready. Unmatched rows remain for manual review; nothing has been changed.", true);
     }
   } catch (error) {
     console.error("Laundrywala PDF rate import:", error);
