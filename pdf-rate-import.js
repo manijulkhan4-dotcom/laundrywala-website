@@ -138,7 +138,7 @@ function parseRateChanges(lines, catalog) {
     const withoutPrice = raw.replace(/(?:₹|Rs\.?\s*)\s*\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?/i, " ").trim();
     const rowNorm = normalize(withoutPrice);
     const combinedNorm = normalize(activeSubheading + " " + withoutPrice);
-    const tokenKey = value => normalize(value).split(/(?=[a-z])/).filter(Boolean).sort().join("|");
+    const tokenKey = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().split(/\\s+/).filter(Boolean).sort().join("|");
     const combinedKey = tokenKey(activeSubheading + " " + withoutPrice);
     const rowKey = tokenKey(withoutPrice);
     const inCategory = names.filter(x => x.p[0] === activeCategory);
