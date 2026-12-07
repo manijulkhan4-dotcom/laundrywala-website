@@ -90,18 +90,18 @@ function findPrice(line) {
 function categoryForHeading(text, catalog) {
   const n = normalize(text);
   const aliases = [
-    { test: /^\\d*starch$/, category: "Starch" },
-    { test: /^\\d*drycleaningwomen$/, category: "Women’s Dry Cleaning" },
-    { test: /^\\d*drycleaningmen$/, category: "Men’s Dry Cleaning" },
-    { test: /^\\d*drycleaningkids$/, category: "Kids’ Dry Cleaning" },
-    { test: /^\\d*householddrycleaning$/, category: "Household – Dry Cleaning" },
-    { test: /^\\d*accessoriesdrycleaning$/, category: "Accessories – Dry Cleaning" },
-    { test: /^\\d*laundrybykg$/, category: "Laundry – By KG" },
-    { test: /^\\d*ironing$/, category: "Ironing" },
-    { test: /^\\d*shoehelmetcleaning$/, category: "Shoe & Helmet Cleaning" },
-    { test: /^\\d*sofacleaning$/, category: "Sofa Cleaning" },
-    { test: /^\\d*carpetcleaning$/, category: "Carpet Cleaning" },
-    { test: /^\\d*curtaincleaning$/, category: "Curtain Cleaning" }
+    { test: /^\d*starch$/, category: "Starch" },
+    { test: /^\d*drycleaningwomen$/, category: "Women’s Dry Cleaning" },
+    { test: /^\d*drycleaningmen$/, category: "Men’s Dry Cleaning" },
+    { test: /^\d*drycleaningkids$/, category: "Kids’ Dry Cleaning" },
+    { test: /^\d*householddrycleaning$/, category: "Household – Dry Cleaning" },
+    { test: /^\d*accessoriesdrycleaning$/, category: "Accessories – Dry Cleaning" },
+    { test: /^\d*laundrybykg$/, category: "Laundry – By KG" },
+    { test: /^\d*ironing$/, category: "Ironing" },
+    { test: /^\d*shoehelmetcleaning$/, category: "Shoe & Helmet Cleaning" },
+    { test: /^\d*sofacleaning$/, category: "Sofa Cleaning" },
+    { test: /^\d*carpetcleaning$/, category: "Carpet Cleaning" },
+    { test: /^\d*curtaincleaning$/, category: "Curtain Cleaning" }
   ];
   const found = aliases.find(x => x.test.test(n));
   if (found) {
