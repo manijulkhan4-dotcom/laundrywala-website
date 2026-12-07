@@ -231,7 +231,7 @@ async function readRateFile(formatIndex) {
   const readButton = panelReadButton(formatIndex);
   const approveButton = document.getElementById("lw-approve-pdf");
   if (!signedOwner) return setStatus("Please sign in with the authorised owner account first.", true);
-  if (!file) return setStatus("Please choose a PDF rate card first.", true);
+  if (!file) return setStatus("Please choose a file in the selected upload option.", true);
   const ext = file.name.toLowerCase().split(".").pop();
   if (!["pdf","xlsx","xls","docx","jpg","jpeg","png"].includes(ext)) return setStatus("Choose PDF, Excel, Word or JPG/PNG.", true);
   readButton.disabled = true;
@@ -262,7 +262,7 @@ async function readRateFile(formatIndex) {
       return '<tr style="border-bottom:1px solid #e1e8ef"><td style="padding:8px">' + esc(x.category || "Section not identified") + '</td><td style="padding:8px">' + esc(x.name) + '</td><td style="padding:8px;text-align:right">' + oldValue + '</td><td style="padding:8px;text-align:right;font-weight:800">₹' + Number(x.newPrice).toLocaleString("en-IN") + '</td><td style="padding:8px">' + x.page + '</td><td style="padding:8px;color:' + statusColor + ';font-weight:700">' + esc(x.status) + '</td></tr>';
     }).join("");
     preview.innerHTML = result.rows.length
-      ? '<p style="font-size:13px;color:#63758a">Complete PDF rate-row review. Only uniquely matched rows with explicit ₹/Rs prices can be proposed. Unmatched, ambiguous and duplicate rows are never auto-updated.</p><table style="width:100%;border-collapse:collapse;background:white;font-size:13px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF service row</th><th style="padding:9px;text-align:right">Current</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Review status</th></tr></thead><tbody>' + reviewRows + '</tbody></table>'
+      ? '<p style="font-size:13px;color:#63758a">Complete file row review. Only uniquely matched rows with clear prices can be proposed. Unmatched, ambiguous and duplicate rows are never auto-updated.</p><table style="width:100%;border-collapse:collapse;background:white;font-size:13px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF service row</th><th style="padding:9px;text-align:right">Current</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Review status</th></tr></thead><tbody>' + reviewRows + '</tbody></table>'
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
     if (pendingChanges.length) {
       approveButton.disabled = false;
