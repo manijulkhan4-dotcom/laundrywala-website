@@ -81,7 +81,7 @@ async function extractPdfLines(file) {
 }
 function findPrice(line) {
   // Never treat an arbitrary number (page number, quantity, garment size) as a price.
-  const matches = [...String(line).matchAll(/(?:₹|Rs\\.?\\s*)\\s*(\\d{1,5}(?:,\\d{3})*(?:\\.\\d{1,2})?)/gi)];
+  const matches = [...String(line).matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
   if (matches.length !== 1) return null;
   const value = Number(matches[0][1].replace(/,/g, ""));
   return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
@@ -113,6 +113,7 @@ function categoryForHeading(text, catalog) {
 function parseRateChanges(lines, catalog) {
   const seen = new Map();
   const rows = [];
+  const duplicateKeys = new Set();
   let activeCategory = "";
   let activeSubheading = "";
   const names = catalog.map((p,index) => ({ p, index, name: normalize(p[1]) }));
@@ -134,7 +135,7 @@ function parseRateChanges(lines, catalog) {
       }
       continue;
     }
-    const withoutPrice = raw.replace(/(?:₹|Rs\\.?\\s*)\\s*\\d{1,5}(?:,\\d{3})*(?:\\.\\d{1,2})?/i, " ").trim();
+    const withoutPrice = raw.replace(/(?:₹|Rs\.?\s*)\s*\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?/i, " ").trim();
     const rowNorm = normalize(withoutPrice);
     const combinedNorm = normalize(activeSubheading + " " + withoutPrice);
     let candidates = names.filter(x => x.p[0] === activeCategory &&
@@ -156,9 +157,10 @@ function parseRateChanges(lines, catalog) {
     if (unique.length === 1) {
       const key = unique[0].index;
       if (!seen.has(key)) seen.set(key, record);
-      else seen.set(key, { ...record, status: "Duplicate PDF row — manual review", index: null, oldPrice: null });
+      else { duplicateKeys.add(key); seen.set(key, { ...record, status: "Duplicate PDF row — manual review", index: null, oldPrice: null }); }
     }
   }
+  for (const row of rows) if (row.index !== null && duplicateKeys.has(row.index)) { row.status = "Duplicate PDF row — manual review"; row.index = null; row.oldPrice = null; }
   const safeRows = [...seen.values()].filter(x => x.index !== null);
   const changes = safeRows.filter(x => x.oldPrice !== x.newPrice).map(x => ({
     index:x.index, category:x.category, name:x.name, oldPrice:x.oldPrice,
