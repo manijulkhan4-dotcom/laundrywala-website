@@ -138,10 +138,17 @@ function parseRateChanges(lines, catalog) {
     const withoutPrice = raw.replace(/(?:₹|Rs\.?\s*)\s*\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?/i, " ").trim();
     const rowNorm = normalize(withoutPrice);
     const combinedNorm = normalize(activeSubheading + " " + withoutPrice);
-    let candidates = names.filter(x => x.p[0] === activeCategory &&
-      (x.name === rowNorm || rowNorm.includes(x.name) || x.name === combinedNorm || combinedNorm.includes(x.name)));
+    const tokenKey = value => normalize(value).split(/(?=[a-z])/).filter(Boolean).sort().join("|");
+    const combinedKey = tokenKey(activeSubheading + " " + withoutPrice);
+    const rowKey = tokenKey(withoutPrice);
+    const inCategory = names.filter(x => x.p[0] === activeCategory);
+    // Prefer exact names first; then allow reordered group/variant labels (e.g. "Quilt / Single Cover").
+    let candidates = inCategory.filter(x => x.name === rowNorm || x.name === combinedNorm);
+    if (!candidates.length) candidates = inCategory.filter(x => tokenKey(x.p[1]) === combinedKey);
+    if (!candidates.length && !activeSubheading) candidates = inCategory.filter(x => tokenKey(x.p[1]) === rowKey);
     if (!candidates.length && !activeCategory) {
-      candidates = names.filter(x => x.name === rowNorm || rowNorm.includes(x.name));
+      candidates = names.filter(x => x.name === rowNorm || x.name === combinedNorm);
+      if (!candidates.length) candidates = names.filter(x => tokenKey(x.p[1]) === combinedKey);
     }
     const unique = [...new Map(candidates.map(x => [x.index, x])).values()];
     const record = {
