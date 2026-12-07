@@ -98,7 +98,7 @@ function categoryForHeading(text, catalog) {
     { test: /^\d*accessoriesdrycleaning$/, category: "Accessories – Dry Cleaning" },
     { test: /^\d*laundrybykg$/, category: "Laundry – By KG" },
     { test: /^\d*ironing$/, category: "Ironing" },
-    { test: /^\d*shoehelmetcleaning$/, category: "Shoe & Helmet Cleaning" },
+    { test: /^\d*shoeandhelmetcleaning$/, category: "Shoe & Helmet Cleaning" },
     { test: /^\d*sofacleaning$/, category: "Sofa Cleaning" },
     { test: /^\d*carpetcleaning$/, category: "Carpet Cleaning" },
     { test: /^\d*curtaincleaning$/, category: "Curtain Cleaning" }
