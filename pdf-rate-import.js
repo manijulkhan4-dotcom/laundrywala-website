@@ -2,6 +2,7 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+import * as XLSX from "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCJb5pmI_f_vMvF9OCSJnJhIhRveiV-75o",
@@ -31,16 +32,16 @@ function mount() {
   const panel = document.createElement("section");
   panel.id = "lw-pdf-import";
   panel.style.cssText = "border:1px solid #d9e3ee;border-radius:14px;padding:18px;margin:20px 0;background:#f7f9fc";
-  panel.innerHTML = '<h3 style="margin:0 0 6px;color:#082b50">Update prices from PDF</h3>' +
-    '<p style="margin:0 0 14px;color:#63758a">Upload your latest rate card. The website will read the PDF, compare it with current prices and show a review before anything is saved.</p>' +
-    '<label for="lw-rate-pdf" style="display:block;font-weight:700;margin-bottom:7px">Rate card PDF</label>' +
-    '<input id="lw-rate-pdf" type="file" accept="application/pdf,.pdf" style="display:block;width:100%;padding:10px;background:#fff;border:1px solid #ccd7e2;border-radius:8px">' +
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="lw-read-pdf" type="button">Read PDF & Compare</button><button id="lw-approve-pdf" type="button" disabled style="background:#147a43">Approve & Update Website</button></div>' +
+  panel.innerHTML = '<h3 style="margin:0 0 6px;color:#082b50">Update prices from a rate card</h3>' +
+    '<p style="margin:0 0 14px;color:#63758a">Choose a separate file option. Review extracted prices before approving any change.</p>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">' +
+    [['PDF','application/pdf,.pdf'],['Excel','.xlsx,.xls'],['Word','.docx'],['Image','.jpg,.jpeg,.png']].map(([label,accept],i)=>'<div style="background:#fff;border:1px solid #ccd7e2;border-radius:10px;padding:12px"><b>'+label+' Upload</b><input id="lw-rate-file-'+i+'" type="file" accept="'+accept+'" style="display:block;width:100%;margin:10px 0"><button type="button" data-read-format="'+i+'">Read '+label+' & Compare</button></div>').join('') +
+    '</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button id="lw-approve-pdf" type="button" disabled style="background:#147a43">Approve & Update Website</button></div>' +
     '<p id="lw-pdf-status" role="status" aria-live="polite" style="font-weight:700;margin:12px 0;color:#082b50">Only the authorised owner can use this tool. No changes are published until you approve.</p>' +
     '<div id="lw-pdf-summary"></div><div id="lw-pdf-preview" style="overflow-x:auto"></div>' +
-    '<p style="font-size:12px;color:#63758a;margin:12px 0 0">Note: text-based PDFs are supported. Scanned/image-only PDFs need OCR and will be reported if no readable text is found.</p>';
+    '<p style="font-size:12px;color:#63758a;margin:12px 0 0">Image OCR may misread text. Check every row carefully before approval.</p>';
   status.insertAdjacentElement("afterend", panel);
-  document.getElementById("lw-read-pdf").addEventListener("click", readPdf);
+  panel.querySelectorAll('[data-read-format]').forEach(button => button.addEventListener("click", () => readRateFile(Number(button.dataset.readFormat))));
   document.getElementById("lw-approve-pdf").addEventListener("click", approveChanges);
 }
 
@@ -79,6 +80,39 @@ async function extractPdfLines(file) {
   }
   return { pageCount: pdf.numPages, lines: allLines };
 }
+
+function panelReadButton(index) { return document.querySelector('[data-read-format="' + index + '"]'); }
+async function extractRateFileLines(file, ext) {
+  if (ext === "pdf") return extractPdfLines(file);
+  if (ext === "xlsx" || ext === "xls") {
+    const workbook = XLSX.read(await file.arrayBuffer(), {type:"array"});
+    const lines = [];
+    for (const sheetName of workbook.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {header:1, raw:false, defval:""});
+      for (const row of rows) {
+        const cells = row.map(v => String(v ?? "").trim()).filter(Boolean);
+        if (!cells.length) continue;
+        const last = cells[cells.length - 1];
+        const price = /^\\d+(?:,\\d{3})*(?:\\.\\d{1,2})?$/.test(last) ? "₹" + last : last;
+        lines.push({page:sheetName, text:cells.length > 1 ? cells.slice(0,-1).join(" ") + " " + price : cells[0]});
+      }
+    }
+    return {pageCount:workbook.SheetNames.length, lines};
+  }
+  if (ext === "docx") {
+    const mammoth = await import("https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm");
+    const result = await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+    return {pageCount:1, lines:result.value.split(/\\r?\\n/).map(text=>({page:1,text}))};
+  }
+  if (["jpg","jpeg","png"].includes(ext)) {
+    setStatus("Reading image with OCR… please wait.");
+    const Tesseract = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+    const result = await Tesseract.recognize(file, "eng");
+    return {pageCount:1, lines:result.data.text.split(/\\r?\\n/).map(text=>({page:1,text}))};
+  }
+  throw new Error("Unsupported file format.");
+}
+
 function findPrice(line) {
   // Never treat an arbitrary number (page number, quantity, garment size) as a price.
   const matches = [...String(line).matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
@@ -191,26 +225,27 @@ function parseRateChanges(lines, catalog) {
   return { changes, unchanged, matched:safeRows.length, total:catalog.length, rows };
 }
 
-async function readPdf() {
-  const input = document.getElementById("lw-rate-pdf");
+async function readRateFile(formatIndex) {
+  const input = document.getElementById("lw-rate-file-" + formatIndex);
   const file = input && input.files && input.files[0];
-  const readButton = document.getElementById("lw-read-pdf");
+  const readButton = panelReadButton(formatIndex);
   const approveButton = document.getElementById("lw-approve-pdf");
   if (!signedOwner) return setStatus("Please sign in with the authorised owner account first.", true);
   if (!file) return setStatus("Please choose a PDF rate card first.", true);
-  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return setStatus("Please select a PDF file.", true);
+  const ext = file.name.toLowerCase().split(".").pop();
+  if (!["pdf","xlsx","xls","docx","jpg","jpeg","png"].includes(ext)) return setStatus("Choose PDF, Excel, Word or JPG/PNG.", true);
   readButton.disabled = true;
   approveButton.disabled = true;
   pendingChanges = [];
   document.getElementById("lw-pdf-preview").innerHTML = "";
   document.getElementById("lw-pdf-summary").innerHTML = "";
-  setStatus("Reading PDF pages and comparing prices…");
+  setStatus("Reading " + ext.toUpperCase() + " file and comparing prices…");
   try {
-    const [extracted, snapshot] = await Promise.all([extractPdfLines(file), getDoc(catalogRef)]);
+    const [extracted, snapshot] = await Promise.all([extractRateFileLines(file, ext), getDoc(catalogRef)]);
     if (!snapshot.exists()) throw new Error("The live price catalogue was not found in Firebase.");
     const catalog = getCatalogItems(snapshot.data());
     if (!catalog.length) throw new Error("The current price catalogue is empty.");
-    if (!extracted.lines.length) throw new Error("No selectable text was found. This appears to be a scanned PDF; OCR is required.");
+    if (!extracted.lines.length) throw new Error("No readable text was found. For scanned documents, try a clear JPG/PNG image.");
     const result = parseRateChanges(extracted.lines, catalog);
     pendingChanges = result.changes;
     currentFileName = file.name;
@@ -231,7 +266,7 @@ async function readPdf() {
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
     if (pendingChanges.length) {
       approveButton.disabled = false;
-      setStatus("Review the full PDF row list. Only the matched price changes below are eligible for approval.");
+      setStatus("Review every extracted row. Only matched rows with clear prices can be approved.");
     } else {
       setStatus("No safe price changes are ready. Unmatched rows remain for manual review; nothing has been changed.", true);
     }
