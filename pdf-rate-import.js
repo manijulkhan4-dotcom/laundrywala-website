@@ -61,6 +61,7 @@ async function extractPdfLines(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
   const allLines = [];
+  let ocrEngine = null;
   for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
     const page = await pdf.getPage(pageNo);
     const content = await page.getTextContent();
@@ -71,13 +72,32 @@ async function extractPdfLines(file) {
       if (!buckets.has(y)) buckets.set(y, []);
       buckets.get(y).push({ x: item.transform[4], text: item.str.trim() });
     }
-    const lines = [...buckets.entries()].sort((a,b) => b[0] - a[0]).map(([y, parts]) => ({
-      page: pageNo,
-      y,
+    let lines = [...buckets.entries()].sort((a,b) => b[0] - a[0]).map(([y, parts]) => ({
+      page: pageNo, y,
       text: parts.sort((a,b) => a.x - b.x).map(x => x.text).join(" ").replace(/\s+/g, " ").trim()
     })).filter(x => x.text);
+    const hasCurrencyPrice = lines.some(x => /(?:₹|Rs\.?\s*)\s*\d/i.test(x.text));
+    if (!lines.length || !hasCurrencyPrice) {
+      setStatus("Running OCR on PDF page " + pageNo + " of " + pdf.numPages + "… please wait.");
+      if (!ocrEngine) {
+        const Tesseract = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+        ocrEngine = await Tesseract.createWorker("eng");
+      }
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      await page.render({ canvasContext: context, viewport }).promise;
+      const result = await ocrEngine.recognize(canvas);
+      const ocrLines = String(result.data.text || "").split(/\r?\n/)
+        .map(text => ({ page: pageNo, text: text.trim(), ocr: true, confidence: Number(result.data.confidence || 0) }))
+        .filter(x => x.text);
+      if (ocrLines.length) lines = ocrLines;
+    }
     allLines.push(...lines);
   }
+  if (ocrEngine) await ocrEngine.terminate();
   return { pageCount: pdf.numPages, lines: allLines };
 }
 
@@ -93,7 +113,7 @@ async function extractRateFileLines(file, ext) {
         const cells = row.map(v => String(v ?? "").trim()).filter(Boolean);
         if (!cells.length) continue;
         const last = cells[cells.length - 1];
-        const price = /^\\d+(?:,\\d{3})*(?:\\.\\d{1,2})?$/.test(last) ? "₹" + last : last;
+        const price = /^\d+(?:,\d{3})*(?:\.\d{1,2})?$/.test(last) ? "₹" + last : last;
         lines.push({page:sheetName, text:cells.length > 1 ? cells.slice(0,-1).join(" ") + " " + price : cells[0]});
       }
     }
@@ -102,7 +122,7 @@ async function extractRateFileLines(file, ext) {
   if (ext === "docx") {
     const mammoth = await import("https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm");
     const result = await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
-    return {pageCount:1, lines:result.value.split(/\\r?\\n/).map(text=>({page:1,text}))};
+    return {pageCount:1, lines:result.value.split(/\r?\n/).map(text=>({page:1,text}))};
   }
   if (["jpg","jpeg","png"].includes(ext)) {
     setStatus("Reading image with OCR… please wait.");
@@ -113,12 +133,14 @@ async function extractRateFileLines(file, ext) {
   throw new Error("Unsupported file format.");
 }
 
-function findPrice(line) {
-  // Never treat an arbitrary number (page number, quantity, garment size) as a price.
-  const matches = [...String(line).matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
+function findPrice(line, isOcr = false) {
+  // Never treat arbitrary numbers as prices. OCR must retain an explicit currency marker.
+  const matches = [...String(line || "").matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
   if (matches.length !== 1) return null;
   const value = Number(matches[0][1].replace(/,/g, ""));
-  return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
+  if (!Number.isFinite(value) || value <= 0 || value > 100000) return null;
+  if (isOcr && value < 5) return null;
+  return value;
 }
 
 function categoryForHeading(text, catalog) {
@@ -160,7 +182,7 @@ function parseRateChanges(lines, catalog) {
       activeSubheading = category === "Sofa Cleaning" ? "Sofa Cleaning" : "";
       continue;
     }
-    const price = findPrice(raw);
+    const price = findPrice(raw, Boolean(line.ocr));
     if (price === null) {
       const headingNorm = normalize(raw);
       const groupAliases = {
