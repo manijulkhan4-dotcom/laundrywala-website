@@ -94,7 +94,7 @@ async function extractPdfLines(file) {
       await page.render({ canvasContext: context, viewport }).promise;
       const result = await ocrEngine.recognize(canvas);
       const ocrLines = String(result.data.text || "").split(/\r?\n/)
-        .map(text => ({ page: pageNo, text: text.trim() })).filter(x => x.text);
+        .map(text => ({ page: pageNo, text: text.trim(), ocr: true, confidence: Number(result.data.confidence || 0) })).filter(x => x.text);
       if (ocrLines.length) lines = ocrLines;
     }
     allLines.push(...lines);
@@ -135,21 +135,17 @@ async function extractRateFileLines(file, ext) {
   throw new Error("Unsupported file format.");
 }
 
-function findPrice(line) {
+function findPrice(line, isOcr = false) {
   const text = String(line || "").trim();
-  const currencyMatches = [...text.matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
-  if (currencyMatches.length === 1) {
-    const value = Number(currencyMatches[0][1].replace(/,/g, ""));
-    return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
-  }
-  if (currencyMatches.length > 1) return null;
-  // Rate-card rows are item | pieces | rate | catalogue. Read only the final
-  // numeric cell immediately before a recognised catalogue label.
-  const withoutCatalog = text.replace(/\s+(?:DRY\s*CLEAN|LAUNDRY\s*BY\s*KG|IRONING|SHOE\s*CLEANING|SOFA\s*CLEANING|PREMIUM|STARCH|STEAM\s*IRON|DRYCLEAN\s*WITH\s*STARCH|CARPET\s*CLEANING|CURTAIN\s*CLEANING)\s*$/i, "").trim();
-  const trailing = withoutCatalog.match(/(?:^|\s)(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s*$/);
-  if (!trailing) return null;
-  const value = Number(trailing[1].replace(/,/g, ""));
-  return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
+  // OCR is especially prone to reading item numbers (e.g. 120) as prices.
+  // For OCR rows, accept only an explicit currency marker and reject tiny,
+  // likely-truncated values. Bare numbers are never considered OCR prices.
+  const matches = [...text.matchAll(/(?:₹|Rs\\.?\\s*)\\s*(\\d{1,5}(?:,\\d{3})*(?:\\.\\d{1,2})?)/gi)];
+  if (matches.length !== 1) return null;
+  const value = Number(matches[0][1].replace(/,/g, ""));
+  if (!Number.isFinite(value) || value <= 0 || value > 100000) return null;
+  if (isOcr && value < 5) return null;
+  return value;
 }
 
 function categoryForHeading(text, catalog) {
@@ -191,7 +187,7 @@ function parseRateChanges(lines, catalog) {
       activeSubheading = category === "Sofa Cleaning" ? "Sofa Cleaning" : "";
       continue;
     }
-    const price = findPrice(raw);
+    const price = findPrice(raw, Boolean(line.ocr));
     if (price === null) {
       const headingNorm = normalize(raw);
       const groupAliases = {
