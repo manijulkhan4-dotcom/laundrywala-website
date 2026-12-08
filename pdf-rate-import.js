@@ -61,23 +61,45 @@ async function extractPdfLines(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
   const allLines = [];
+  let ocrEngine = null;
   for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
     const page = await pdf.getPage(pageNo);
-    const content = await page.getTextContent();
+    const textContent = await page.getTextContent();
     const buckets = new Map();
-    for (const item of content.items) {
+    for (const item of textContent.items) {
       if (!item.str || !item.str.trim() || !item.transform) continue;
       const y = Math.round(item.transform[5] / 2) * 2;
       if (!buckets.has(y)) buckets.set(y, []);
       buckets.get(y).push({ x: item.transform[4], text: item.str.trim() });
     }
-    const lines = [...buckets.entries()].sort((a,b) => b[0] - a[0]).map(([y, parts]) => ({
-      page: pageNo,
-      y,
+    let lines = [...buckets.entries()].sort((a,b) => b[0] - a[0]).map(([y, parts]) => ({
+      page: pageNo, y,
       text: parts.sort((a,b) => a.x - b.x).map(x => x.text).join(" ").replace(/\s+/g, " ").trim()
     })).filter(x => x.text);
+    const hasRateRows = lines.some(x =>
+      /\d+(?:,\d{3})*(?:\.\d{1,2})?/.test(x.text) &&
+      /(DRY\s*CLEAN|LAUNDRY\s*BY\s*KG|IRONING|SHOE|SOFA|STARCH|CURTAIN|CARPET)/i.test(x.text)
+    );
+    if (!hasRateRows) {
+      setStatus("Running OCR on PDF page " + pageNo + " of " + pdf.numPages + "… please wait.");
+      if (!ocrEngine) {
+        const Tesseract = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+        ocrEngine = await Tesseract.createWorker("eng");
+      }
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      await page.render({ canvasContext: context, viewport }).promise;
+      const result = await ocrEngine.recognize(canvas);
+      const ocrLines = String(result.data.text || "").split(/\r?\n/)
+        .map(text => ({ page: pageNo, text: text.trim() })).filter(x => x.text);
+      if (ocrLines.length) lines = ocrLines;
+    }
     allLines.push(...lines);
   }
+  if (ocrEngine) await ocrEngine.terminate();
   return { pageCount: pdf.numPages, lines: allLines };
 }
 
@@ -114,10 +136,19 @@ async function extractRateFileLines(file, ext) {
 }
 
 function findPrice(line) {
-  // Never treat an arbitrary number (page number, quantity, garment size) as a price.
-  const matches = [...String(line).matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
-  if (matches.length !== 1) return null;
-  const value = Number(matches[0][1].replace(/,/g, ""));
+  const text = String(line || "").trim();
+  const currencyMatches = [...text.matchAll(/(?:₹|Rs\.?\s*)\s*(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
+  if (currencyMatches.length === 1) {
+    const value = Number(currencyMatches[0][1].replace(/,/g, ""));
+    return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
+  }
+  if (currencyMatches.length > 1) return null;
+  // Rate-card rows are item | pieces | rate | catalogue. Read only the final
+  // numeric cell immediately before a recognised catalogue label.
+  const withoutCatalog = text.replace(/\s+(?:DRY\s*CLEAN|LAUNDRY\s*BY\s*KG|IRONING|SHOE\s*CLEANING|SOFA\s*CLEANING|PREMIUM|STARCH|STEAM\s*IRON|DRYCLEAN\s*WITH\s*STARCH|CARPET\s*CLEANING|CURTAIN\s*CLEANING)\s*$/i, "").trim();
+  const trailing = withoutCatalog.match(/(?:^|\s)(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s*$/);
+  if (!trailing) return null;
+  const value = Number(trailing[1].replace(/,/g, ""));
   return Number.isFinite(value) && value > 0 && value <= 100000 ? value : null;
 }
 
