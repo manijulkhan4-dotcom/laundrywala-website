@@ -769,45 +769,11 @@ function buildRateCard(items,autoPrint){
  const win=window.open("","_blank");if(!win){alert("Please allow pop-ups for this website to view or print the rate card.");return;}
  const groups=[...new Set(items.map(p=>p[0]))].sort((a,b)=>a.localeCompare(b));
  const content=groups.map(cat=>'<section class="category"><h2>'+htmlSafe(cat)+'</h2><table><thead><tr><th>Service / Item</th><th>Price (INR)</th><th>Unit</th></tr></thead><tbody>'+items.filter(p=>p[0]===cat).map(p=>'<tr><td>'+htmlSafe(p[1])+'</td><td>₹'+Number(p[2]).toLocaleString("en-IN")+'</td><td>'+htmlSafe(p[3])+'</td></tr>').join("")+'</tbody></table></section>').join("");
- win.document.open();win.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laundrywala Live Rate Card</title><style>body{font:14px/1.5 Arial,sans-serif;color:#172b40;margin:28px}header{text-align:center;border-bottom:3px solid #082b50;padding-bottom:14px;margin-bottom:24px}h1{color:#082b50;margin:0}header p{margin:5px}.actions{text-align:center;margin:18px}.actions button{background:#082b50;color:white;border:0;border-radius:7px;padding:12px 20px;font-weight:bold;cursor:pointer}.category{margin:0 0 24px;break-inside:avoid}h2{background:#082b50;color:white;padding:8px 12px;font-size:17px}table{width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #dce5ef;text-align:left}th{background:#eaf1f8}td:nth-child(2){font-weight:bold;white-space:nowrap}@media print{body{margin:12mm}.actions{display:none}.category{break-inside:avoid}h2{print-color-adjust:exact;-webkit-print-color-adjust:exact}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><img src="https://laundrywala.pages.dev/logo.svg" alt="Laundrywala logo" style="width:76px;height:76px;object-fit:contain;background:#082b50;border-radius:50%;padding:7px;display:block;margin:0 auto 10px"><h1>LAUNDRYWALA</h1><p>Complete Live Rate Card</p><p>All prices in Indian Rupees (₹)</p></header><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div>'+content+'<script>window.onload=function(){'+(autoPrint?'setTimeout(function(){window.print()},500);':'')+'};<\/script>
-\n
-
-
-<script id="lw-free-pickup-handler">
-(function(){
- const form=document.getElementById("lw-pickup-booking");
- if(!form)return;
- const date=document.getElementById("lw-pickup-date");
- const today=new Date();
- date.min=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
- form.addEventListener("submit",function(e){
-  e.preventDefault();
-  const name=document.getElementById("lw-pickup-name").value.trim();
-  const phone=document.getElementById("lw-pickup-phone").value.trim();
-  const digits=phone.replace(/[^0-9]/g,"");
-  const address=document.getElementById("lw-pickup-address").value.trim();
-  const pickupDate=date.value;
-  const time=document.getElementById("lw-pickup-time").value;
-  const notes=document.getElementById("lw-pickup-notes").value.trim();
-  const feedback=document.getElementById("lw-pickup-feedback");
-  if(!name||!phone||!address||!pickupDate||!time){
-   feedback.textContent="Please fill in your name, mobile number, address, date and time.";
-   return;
-  }
-  if(digits.length<10||digits.length>13){
-   feedback.textContent="Please enter a valid mobile number (10 to 13 digits).";
-   document.getElementById("lw-pickup-phone").focus();
-   return;
-  }
-  const msg="Hello Laundrywala, I would like to request a pickup.\nName: "+name+"\nMobile: "+phone+"\nPickup address: "+address+"\nPreferred date: "+pickupDate+"\nPreferred time: "+time+"\nInstructions: "+(notes||"None")+"\nPlease confirm availability and pickup timing.";
-  const url="https://wa.me/919370744947?text="+encodeURIComponent(msg);
-  feedback.textContent="Opening WhatsApp…";
-  // Navigate directly from the submit gesture to avoid popup blockers.
-  window.location.assign(url);
- });
-})();
-</script>
-</body></html>');
+ win.document.open();
+ win.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laundrywala Live Rate Card</title><style>body{font:14px/1.5 Arial,sans-serif;color:#172b40;margin:28px}header{text-align:center;border-bottom:3px solid #082b50;padding-bottom:14px;margin-bottom:24px}h1{color:#082b50;margin:0}header p{margin:5px}.actions{text-align:center;margin:18px}.actions button{background:#082b50;color:white;border:0;border-radius:7px;padding:12px 20px;font-weight:bold;cursor:pointer}.category{margin:0 0 24px;break-inside:avoid}h2{background:#082b50;color:white;padding:8px 12px;font-size:17px}table{width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #dce5ef;text-align:left}th{background:#eaf1f8}td:nth-child(2){font-weight:bold;white-space:nowrap}@media print{body{margin:12mm}.actions{display:none}.category{break-inside:avoid}h2,th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><img src="https://laundrywala.pages.dev/logo.svg" alt="Laundrywala logo" style="width:76px;height:76px;object-fit:contain;display:block;margin:0 auto 10px"><h1>LAUNDYWALA</h1><p>Complete Live Rate Card</p><p>All prices in Indian Rupees (₹)</p></header><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div>${content}</body></html>`);
+ win.document.close();
+ if(autoPrint)win.addEventListener("load",function(){win.setTimeout(function(){win.focus();win.print();},350);});
+}
  win.document.close();
 }
 if(Array.isArray(catalogItems))renderPublicPrices(catalogItems);
@@ -1177,6 +1143,32 @@ try{
   const name=document.getElementById("lw-review-name").value.trim(),rating=document.getElementById("lw-review-rating").value,message=document.getElementById("lw-review-message").value.trim();
   const msg="Hello Laundrywala, here is my feedback.\nName: "+name+"\nRating: "+rating+"/5\nFeedback: "+message;
   window.open("https://wa.me/919370744947?text="+encodeURIComponent(msg),"_blank");
+ });
+})();
+</script>
+
+<script id="lw-free-pickup-handler">
+(function(){
+ const form=document.getElementById("lw-pickup-booking");
+ if(!form)return;
+ const date=document.getElementById("lw-pickup-date");
+ const today=new Date();
+ date.min=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+ form.addEventListener("submit",function(e){
+  e.preventDefault();
+  const name=document.getElementById("lw-pickup-name").value.trim();
+  const phone=document.getElementById("lw-pickup-phone").value.trim();
+  const digits=phone.replace(/[^0-9]/g,"");
+  const address=document.getElementById("lw-pickup-address").value.trim();
+  const pickupDate=date.value;
+  const time=document.getElementById("lw-pickup-time").value;
+  const notes=document.getElementById("lw-pickup-notes").value.trim();
+  const feedback=document.getElementById("lw-pickup-feedback");
+  if(!name||!phone||!address||!pickupDate||!time){feedback.textContent="Please fill in your name, mobile number, address, date and time.";return;}
+  if(digits.length<10||digits.length>13){feedback.textContent="Please enter a valid mobile number (10 to 13 digits).";document.getElementById("lw-pickup-phone").focus();return;}
+  const msg="Hello Laundrywala, I would like to request a pickup.\nName: "+name+"\nMobile: "+phone+"\nPickup address: "+address+"\nPreferred date: "+pickupDate+"\nPreferred time: "+time+"\nInstructions: "+(notes||"None")+"\nPlease confirm availability and pickup timing.";
+  feedback.textContent="Opening WhatsApp…";
+  window.location.assign("https://wa.me/919370744947?text="+encodeURIComponent(msg));
  });
 })();
 </script>
