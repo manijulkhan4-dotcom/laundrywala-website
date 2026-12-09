@@ -385,6 +385,39 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
  .lw-scroll-garments{display:none!important}
 }
 
+</style>
+<style id="lw-2026-enhancements">
+.lw-trust-strip{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:20px 0 0;color:#eaf4ff;font-size:13px;font-weight:700}
+.lw-trust-strip span{padding:8px 14px;border:1px solid #ffffff2c;border-radius:30px;background:#ffffff0d}
+.lw-feature-section{position:relative}
+.lw-calculator,.lw-support-card{max-width:900px;margin:0 auto;padding:clamp(20px,3vw,32px)}
+.lw-calc-fields,.lw-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lw-calculator label,.lw-support-card label{display:block;color:var(--navy);font-weight:700;font-size:14px}
+.lw-calculator select,.lw-calculator input,.lw-support-card input,.lw-support-card select,.lw-support-card textarea{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #ccd7e2;border-radius:10px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+.lw-calc-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding:18px;border-radius:14px;background:#f4f7fb;color:var(--navy)}
+.lw-calc-total strong{font-size:28px;color:#b78300}
+.lw-calc-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.lw-calc-actions button{border:0;cursor:pointer;font:inherit;font-weight:800}
+.lw-calculator #lw-calc-note,.lw-small-note{font-size:12px;margin:13px 0 0}
+.lw-support-card form>button{border:0;cursor:pointer;font:inherit;font-weight:800;margin-top:16px}
+.lw-before-after{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px;max-width:850px;margin:auto}
+.lw-fabric-card{text-align:center;min-height:100%}
+.lw-fabric-label{display:inline-block;color:#8a6500;font-size:11px;font-weight:900;letter-spacing:2px}
+.lw-fabric-art{display:grid;place-items:center;min-height:190px;margin:12px 0;border-radius:16px;background:linear-gradient(145deg,#eef2f6,#dfe6ed)}
+.lw-fabric-art svg{width:min(180px,80%);height:auto}
+.lw-fabric-after{background:linear-gradient(145deg,#fff8df,#f9e4a3)}
+.lw-fabric-before svg{filter:grayscale(.65);opacity:.82}
+.lw-care-arrow{font-size:34px;color:#b78300;font-weight:900}
+.lw-small-note{text-align:center}
+.lw-portfolio-section{background:linear-gradient(135deg,#061a32,#124d7d);color:#fff}
+.lw-portfolio-card{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr);align-items:center;gap:32px;padding:clamp(24px,5vw,48px);border:1px solid #ffffff2a;border-radius:26px;background:#ffffff0b}
+.lw-portfolio-card h2{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:12px 0;color:#fff}
+.lw-portfolio-card p{color:#dce8f3;max-width:620px}
+.lw-portfolio-preview{display:flex;flex-direction:column;align-items:center;gap:9px;padding:24px;border:1px solid #f6bd2455;border-radius:20px;background:#ffffff0c;text-align:center}
+.lw-portfolio-preview img{width:92px;height:92px;object-fit:contain}
+.lw-portfolio-preview strong{letter-spacing:2px;color:#fff}
+.lw-portfolio-preview span,.lw-portfolio-preview small{color:#dce8f3}
+@media(max-width:700px){.lw-trust-strip{justify-content:flex-start;font-size:11px}.lw-calc-fields,.lw-form-grid{grid-template-columns:1fr}.lw-before-after{grid-template-columns:1fr;gap:10px}.lw-care-arrow{transform:rotate(90deg);text-align:center}.lw-portfolio-card{grid-template-columns:1fr}.lw-portfolio-preview{max-width:340px;margin:auto;width:100%}.lw-calc-total strong{font-size:24px}}
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
@@ -408,7 +441,7 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
   <h2>Namaste!</h2><p>WELCOME TO LAUNDRYWALA</p>
  </div>
 </div>
-<header><div class="wrap nav"><a class="brand" href="#home"><img class="mark" src="logo.svg" alt="Laundrywala logo"><span>LAUNDRYWALA<small>LAUNDRY • DRY CLEANING • FABRIC CARE</small></span></a><nav><a href="#services">Services</a><a href="#prices">Price Menu</a><a href="#order">Order Cart</a><a href="#about">About</a><a href="#contact">Contact</a></nav><div class="header-actions"><a class="owner-top" href="#owner-panel" id="owner-top-link">Owner Login</a><a class="cart-top" href="#order" id="cart-top-link" aria-label="Open cart">🛒 <span id="cart-top-count">0 Cart</span></a><a class="btn" href="#prices">View Prices</a></div></div></header>
+<header><div class="wrap nav"><a class="brand" href="#home"><img class="mark" src="logo.svg" alt="Laundrywala logo"><span>LAUNDRYWALA<small>LAUNDRY • DRY CLEANING • FABRIC CARE</small></span></a><nav><a href="#services">Services</a><a href="#prices">Price Menu</a><a href="#order">Order Cart</a><a href="#calculator">Estimate</a><a href="#tracking">Track Order</a><a href="#reviews">Reviews</a><a href="#about">About</a><a href="#contact">Contact</a></nav><div class="header-actions"><a class="owner-top" href="#owner-panel" id="owner-top-link">Owner Login</a><a class="cart-top" href="#order" id="cart-top-link" aria-label="Open cart">🛒 <span id="cart-top-count">0 Cart</span></a><a class="btn" href="#prices">View Prices</a></div></div></header>
 <main><section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">QUALITY CARE FOR EVERY FABRIC</div><h1>Fresh clothes.<br><span class="gold">Fresh confidence.</span></h1><p>Your neighbourhood destination for laundry, dry cleaning and fabric care in Hinjawadi, Pune. Thoughtful care for everyday wear and special garments.</p><a class="btn" href="https://wa.me/919370744947?text=Hello%20Laundrywala%2C%20I%20would%20like%20to%20place%20an%20order.">Order on WhatsApp →</a>
 <div class="lw-scroll-coach" id="lw-scroll-guide" aria-label="A friendly cartoon character asks you to scroll down">
  <svg class="lw-coach-cartoon" viewBox="0 0 170 180" role="img" aria-label="Cute laundry basket cartoon pointing down">
@@ -478,10 +511,12 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
 </g>
 </svg>
 <div class="scene-caption"><span class="scene-sparkle">✦</span> FRESH • CLEAN • CARE</div>
-</div></div></section>
+</div></div><div class="wrap lw-trust-strip"><span>✦ Premium fabric care</span><span>✓ Transparent live pricing</span><span>↗ Easy WhatsApp ordering</span></div></section>
 <section id="services"><div class="wrap"><div class="head"><div class="eyebrow">WHAT WE DO</div><h2>Complete care, all in one place</h2><p class="muted">Professional care for garments and household fabrics.</p></div><div class="grid"><article class="card"><h3>Dry Cleaning</h3><p>Fabric-conscious garment care for everyday and special wear.</p></article><article class="card"><h3>Laundry by KG</h3><p>Wash & Fold, Wash & Iron and express laundry options.</p></article><article class="card"><h3>Ironing</h3><p>Neat finishing for shirts, trousers, sarees and more.</p></article><article class="card"><h3>Shoe & Helmet Cleaning</h3><p>Cleaning options for sports, canvas and leather shoes, plus helmets.</p></article><article class="card"><h3>Sofa & Carpet Cleaning</h3><p>Cleaning services for your home.</p></article><article class="card"><h3>Curtain Cleaning</h3><p>Care for door and window curtains.</p></article></div></div></section>
 <section><div class="wrap offer"><div><div class="eyebrow" style="color:#5e4300">LIMITED-TIME OFFER</div><h2>FAST ORDER 25% OFF</h2><p>Ask us about the offer when placing your order.</p></div><a class="darkbtn" href="https://wa.me/919370744947?text=Hello%20Laundrywala%2C%20I%20want%20to%20know%20about%20the%2025%25%20offer.">Claim Offer</a></div></section>
-<section id="prices"><div class="wrap"><div class="head"><div class="eyebrow">TRANSPARENT PRICING</div><h2>Our Price Menu</h2><p class="muted">Selected prices in Indian Rupees. Message us for the complete 13-page rate card.</p></div><div class="price"><div id="public-price-list"><p class="muted">Loading latest prices…</p></div><div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><button class="btn" type="button" id="view-live-rate-card">View Full Rate Card ↗</button><button class="darkbtn" type="button" id="download-live-rate-card">Print / Save Rate Card as PDF ↓</button></div><p class="muted" style="font-size:12px;margin-top:12px">Prices shown here and in the rate card are taken from the live Owner Price List.</p></div></div></section>
+<section id="prices"><div class="wrap"><div class="head"><div class="eyebrow">TRANSPARENT PRICING</div><h2>Our Price Menu</h2><p class="muted">Selected prices in Indian Rupees. Message us for the complete 13-page rate card.</p></div><div class="price"><div id="public-price-list"><p class="muted">Loading latest prices…</p></div><div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><button class="btn" type="button" id="view-live-rate-card">View Full Rate Card ↗</button><button class="darkbtn" type="button" id="download-live-rate-card">Print / Save Rate Card as PDF ↓</button></div><p class="muted" style="font-size:12px;margin-top:12px">Prices shown here and in the rate card are taken from the live Owner Price List.</p>
+</div></div></section>
+<section id="calculator" class="lw-feature-section"><div class="wrap"><div class="head"><div class="eyebrow">PLAN YOUR ORDER</div><h2>Quick Price Calculator</h2><p class="muted">Choose an item and quantity to see an estimate using the latest live rate card.</p></div><div class="lw-calculator card"><div class="lw-calc-fields"><label>Category<select id="lw-calc-category"></select></label><label>Service / Item<select id="lw-calc-item"></select></label><label>Quantity <span id="lw-calc-unit">(piece)</span><input id="lw-calc-qty" type="number" min="1" step="1" value="1"></label></div><div class="lw-calc-total"><span>Estimated amount</span><strong id="lw-calc-total">₹0</strong></div><div class="lw-calc-actions"><button class="btn" type="button" id="lw-calc-add">Add to Order Cart +</button><a class="darkbtn" href="#order">View Order Cart</a></div><p class="muted" id="lw-calc-note">Estimate only. Final price and service availability will be confirmed by Laundrywala.</p></div></div></section>
 
 <section id="order"><div class="wrap"><div class="head"><div class="eyebrow">EASY WHATSAPP ORDERING</div><h2>Build Your Laundry Order</h2><p class="muted">Choose services, add quantities and send your order directly to Laundrywala on WhatsApp.</p></div>
 <div class="order-layout"><div class="order-products"><div style="display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:18px">
@@ -493,7 +528,16 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
 <div id="checkout-details" hidden><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px"><input id="customer-name" type="text" placeholder="Your full name" autocomplete="name" required style="padding:13px;border:1px solid #ccd7e2;border-radius:10px;font:inherit"><input id="customer-phone" type="tel" placeholder="Your mobile number" autocomplete="tel" required style="padding:13px;border:1px solid #ccd7e2;border-radius:10px;font:inherit"><input id="customer-address" type="text" placeholder="Full pickup address" autocomplete="street-address" required style="padding:13px;border:1px solid #ccd7e2;border-radius:10px;font:inherit"></div></div>
 <p class="muted" style="font-size:13px">Final amount and pickup availability will be confirmed by our team. WhatsApp will open with your order details; please press Send to place the order.</p><button id="order-now" class="darkbtn" style="border:0;cursor:pointer;font:inherit;font-weight:bold">Order Now on WhatsApp →</button></aside></div>
 </div></section>\n<section id="about" style="background:#eaf1f8"><div class="wrap"><div class="head"><div class="eyebrow">ABOUT LAUNDRYWALA</div><h2>We care for your clothes, so you can focus on your day.</h2><p class="muted">Laundry, dry cleaning and fabric care for garments, household fabrics, shoes, helmets and more.</p><p style="margin-top:18px;color:var(--navy);font-weight:700">Website designed &amp; developed by <span style="color:#b78300">Manijul Biswas</span>.</p><p style="margin-top:10px"><a href="mailto:manijulbiswas786@gmail.com?subject=Website%20Development%20Enquiry" style="display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;padding:11px 18px;border-radius:9px;text-decoration:none;font-weight:700">Want a website like this? Email me ↗</a></p></div></div></section>
-<section class="contact" id="contact"><div class="wrap"><div class="head"><div class="eyebrow">GET IN TOUCH</div><h2>Let's take care of your laundry</h2></div><div class="contact-grid"><article class="card"><h3>Visit our shop</h3><p><a href="https://maps.app.goo.gl/7YtLpeaBQERZ2gkMA" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:underline;font-weight:700">Shop # 25, The Avenue, Hinjawadi Phase II, Rajiv Gandhi Infotech Park, Man, Maharashtra 411057</a></p><p style="margin-top:12px"><a class="btn" href="https://maps.app.goo.gl/7YtLpeaBQERZ2gkMA" target="_blank" rel="noopener" aria-label="Get directions to Laundrywala in Google Maps">📍 Get Directions</a></p><p class="muted" style="font-size:13px">Tap the address or Get Directions to open Google Maps navigation.</p><p><strong style="color:var(--navy)">Shop Hours</strong><br>Open Daily: 10:00 AM – 08:00 PM</p></article><article class="card"><h3>Contact Laundrywala</h3><p>Call, WhatsApp or email us for services, pricing and orders.</p><p><a href="mailto:laundrywala.hinjewadi@gmail.com" style="color:var(--blue);text-decoration:underline;font-weight:700">laundrywala.hinjewadi@gmail.com</a></p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="tel:+919370744947">Call Now: 9370744947</a><a class="darkbtn" href="https://wa.me/919370744947?text=Hello%20Laundrywala%2C%20I%20would%20like%20to%20know%20more.">Chat on WhatsApp</a><a class="btn" href="mailto:laundrywala.hinjewadi@gmail.com">Email Us</a></div></article></div></div></section></main>
+<section class="contact" id="contact"><div class="wrap"><div class="head"><div class="eyebrow">GET IN TOUCH</div><h2>Let's take care of your laundry</h2></div><div class="contact-grid"><article class="card"><h3>Visit our shop</h3><p><a href="https://maps.app.goo.gl/7YtLpeaBQERZ2gkMA" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:underline;font-weight:700">Shop # 25, The Avenue, Hinjawadi Phase II, Rajiv Gandhi Infotech Park, Man, Maharashtra 411057</a></p><p style="margin-top:12px"><a class="btn" href="https://maps.app.goo.gl/7YtLpeaBQERZ2gkMA" target="_blank" rel="noopener" aria-label="Get directions to Laundrywala in Google Maps">📍 Get Directions</a></p><p class="muted" style="font-size:13px">Tap the address or Get Directions to open Google Maps navigation.</p><p><strong style="color:var(--navy)">Shop Hours</strong><br>Open Daily: 10:00 AM – 08:00 PM</p></article><article class="card"><h3>Contact Laundrywala</h3><p>Call, WhatsApp or email us for services, pricing and orders.</p><p><a href="mailto:laundrywala.hinjewadi@gmail.com" style="color:var(--blue);text-decoration:underline;font-weight:700">laundrywala.hinjewadi@gmail.com</a></p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="tel:+919370744947">Call Now: 9370744947</a><a class="darkbtn" href="https://wa.me/919370744947?text=Hello%20Laundrywala%2C%20I%20would%20like%20to%20know%20more.">Chat on WhatsApp</a><a class="btn" href="mailto:laundrywala.hinjewadi@gmail.com">Email Us</a></div></article></div></div>
+</section>
+<section id="tracking" class="lw-feature-section"><div class="wrap"><div class="head"><div class="eyebrow">ORDER SUPPORT</div><h2>Need an Order Update?</h2><p class="muted">Send your registered mobile number and order reference to our team on WhatsApp. We will check the latest status for you.</p></div><div class="lw-support-card card"><form id="lw-track-form"><div class="lw-form-grid"><label>Your name<input id="lw-track-name" type="text" placeholder="Enter your name" required></label><label>Registered mobile number<input id="lw-track-phone" type="tel" placeholder="e.g. 9370744947" required></label><label>Order ID / order date (optional)<input id="lw-track-ref" type="text" placeholder="Order number or date"></label></div><button class="darkbtn" type="submit">Ask for Order Status on WhatsApp ↗</button></form><p class="muted lw-small-note">This sends a status request to our team; it is not an automatic live-tracking system.</p></div></div></section>
+
+<section id="fabric-care" class="lw-feature-section"><div class="wrap"><div class="head"><div class="eyebrow">FABRIC CARE JOURNEY</div><h2>From Worn to Well-Cared-For</h2><p class="muted">A simple illustration of how professional fabric care can refresh everyday garments.</p></div><div class="lw-before-after"><article class="card lw-fabric-card"><span class="lw-fabric-label">BEFORE CARE</span><div class="lw-fabric-art lw-fabric-before" aria-hidden="true"><svg viewBox="0 0 180 150"><path d="M59 20 77 12h26l18 8 34 25-18 27-18-12v76H61V60L43 72 25 45z" fill="#aab4c0" stroke="#6d7b8b" stroke-width="4" stroke-linejoin="round"/><path d="m77 12 13 19 13-19M90 31v105M67 68l11 8-9 10 12 9-10 10M111 62l-9 11 12 8-10 11 9 9" fill="none" stroke="#6d7b8b" stroke-width="3" stroke-linecap="round"/></svg></div><h3>Everyday wear</h3><p class="muted">Clothes after regular use.</p></article><div class="lw-care-arrow" aria-hidden="true">→</div><article class="card lw-fabric-card"><span class="lw-fabric-label">AFTER CARE</span><div class="lw-fabric-art lw-fabric-after" aria-hidden="true"><svg viewBox="0 0 180 150"><path d="M59 20 77 12h26l18 8 34 25-18 27-18-12v76H61V60L43 72 25 45z" fill="#f6bd24" stroke="#b78300" stroke-width="4" stroke-linejoin="round"/><path d="m77 12 13 19 13-19M90 31v105M67 68h13m20 0h13" fill="none" stroke="#fff8df" stroke-width="3" stroke-linecap="round"/><path d="m139 19 4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#f6bd24"/></svg></div><h3>Freshly cared for</h3><p class="muted">A neat, refreshed finish.</p></article></div><p class="lw-small-note muted">Illustrative artwork only; actual results depend on fabric, stains and garment condition.</p></div></section>
+
+<section id="reviews" class="lw-feature-section"><div class="wrap"><div class="head"><div class="eyebrow">YOUR FEEDBACK MATTERS</div><h2>Share Your Experience</h2><p class="muted">Tell us how we did. Your feedback goes directly to the Laundrywala team.</p></div><div class="lw-support-card card"><form id="lw-review-form"><div class="lw-form-grid"><label>Your name<input id="lw-review-name" type="text" placeholder="Your name" required></label><label>Your rating<select id="lw-review-rating" required><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Needs improvement</option><option value="1">★☆☆☆☆ — Poor</option></select></label></div><label style="display:block;margin-top:14px">Your feedback<textarea id="lw-review-message" rows="4" placeholder="Share your experience..." required></textarea></label><button class="darkbtn" type="submit" style="margin-top:14px">Send Feedback on WhatsApp ↗</button></form><p class="lw-small-note muted">Feedback is sent privately to our team; no customer reviews are published without permission.</p></div></div></section>
+
+<section id="web-portfolio" class="lw-portfolio-section"><div class="wrap"><div class="lw-portfolio-card"><div><div class="eyebrow">WEBSITE DESIGN & DEVELOPMENT</div><h2>Need a Website for Your Business?</h2><p>Want a modern website with mobile-friendly design, online enquiries and a professional look? Explore this Laundrywala website as a live example and get in touch.</p><a class="btn" href="mailto:manijulbiswas786@gmail.com?subject=Website%20Development%20Enquiry">Discuss Your Website Project ↗</a></div><div class="lw-portfolio-preview"><img src="logo.svg" alt="Laundrywala logo"><strong>LAUNDRYWALA</strong><span>Live Website Project</span><small>Designed &amp; Developed by Manijul Biswas</small></div></div></div></section>
+</main>
 <a id="lw-sticky-order" href="#order" aria-label="Go to Build Your Laundry Order"><span aria-hidden="true">🛍</span> Order Now <span aria-hidden="true">→</span></a>
 <footer class="foot"><div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>© 2026 Laundrywala. Quality Care for Every Fabric.</span><span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#f6bd24;font-size:13px;font-weight:700">Designed &amp; Developed by Manijul Biswas <a href="mailto:manijulbiswas786@gmail.com?subject=Website%20Development%20Enquiry" style="color:#fff;text-decoration:underline;font-weight:700">Build a website? Email me</a></span></div></footer><a class="wa" href="https://wa.me/919370744947?text=Hello%20Laundrywala%2C%20I%20would%20like%20to%20place%20an%20order.">WhatsApp Order</a>
 <script>
@@ -631,7 +675,78 @@ function buildRateCard(items,autoPrint){
  const content=groups.map(cat=>'<section class="category"><h2>'+htmlSafe(cat)+'</h2><table><thead><tr><th>Service / Item</th><th>Price (INR)</th><th>Unit</th></tr></thead><tbody>'+items.filter(p=>p[0]===cat).map(p=>'<tr><td>'+htmlSafe(p[1])+'</td><td>₹'+Number(p[2]).toLocaleString("en-IN")+'</td><td>'+htmlSafe(p[3])+'</td></tr>').join("")+'</tbody></table></section>').join("");
  win.document.open();win.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laundrywala Live Rate Card</title><style>body{font:14px/1.5 Arial,sans-serif;color:#172b40;margin:28px}header{text-align:center;border-bottom:3px solid #082b50;padding-bottom:14px;margin-bottom:24px}h1{color:#082b50;margin:0}header p{margin:5px}.actions{text-align:center;margin:18px}.actions button{background:#082b50;color:white;border:0;border-radius:7px;padding:12px 20px;font-weight:bold;cursor:pointer}.category{margin:0 0 24px;break-inside:avoid}h2{background:#082b50;color:white;padding:8px 12px;font-size:17px}table{width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #dce5ef;text-align:left}th{background:#eaf1f8}td:nth-child(2){font-weight:bold;white-space:nowrap}@media print{body{margin:12mm}.actions{display:none}.category{break-inside:avoid}h2{print-color-adjust:exact;-webkit-print-color-adjust:exact}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><header><img src="https://laundrywala.pages.dev/logo.svg" alt="Laundrywala logo" style="width:76px;height:76px;object-fit:contain;background:#082b50;border-radius:50%;padding:7px;display:block;margin:0 auto 10px"><h1>LAUNDRYWALA</h1><p>Complete Live Rate Card</p><p>All prices in Indian Rupees (₹)</p></header><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div>'+content+'<script>window.onload=function(){'+(autoPrint?'setTimeout(function(){window.print()},500);':'')+'};<\/script>
 \n
-</body></html>');
+
+<script id="lw-interactive-enhancements">
+(function(){
+ const category=document.getElementById("lw-calc-category");
+ const item=document.getElementById("lw-calc-item");
+ const qty=document.getElementById("lw-calc-qty");
+ const unit=document.getElementById("lw-calc-unit");
+ const total=document.getElementById("lw-calc-total");
+ const add=document.getElementById("lw-calc-add");
+ let products=Array.isArray(window.LW_PRODUCTS)?window.LW_PRODUCTS.map(p=>p.slice()):[];
+ const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+ function fillCategories(){
+  const previous=category.value;
+  const cats=[...new Set(products.map(p=>p[0]))].sort((a,b)=>String(a).localeCompare(String(b)));
+  category.replaceChildren();
+  cats.forEach(cat=>{const o=document.createElement("option");o.value=cat;o.textContent=cat;category.appendChild(o);});
+  if(cats.includes(previous))category.value=previous;
+  else if(cats.includes("Laundry by KG"))category.value="Laundry by KG";
+  fillItems();
+ }
+ function fillItems(){
+  const previous=item.value,cat=category.value;
+  item.replaceChildren();
+  products.forEach((p,i)=>{if(p[0]!==cat)return;const o=document.createElement("option");o.value=String(i);o.textContent=p[1]+" — "+money(p[2])+" / "+p[3];item.appendChild(o);});
+  if([...item.options].some(o=>o.value===previous))item.value=previous;
+  updateEstimate();
+ }
+ function selected(){const i=Number(item.value);return Number.isInteger(i)?products[i]:null;}
+ function updateEstimate(){
+  const p=selected(),n=Number(qty.value);
+  if(!p){unit.textContent="";total.textContent="—";return;}
+  unit.textContent="("+p[3]+")";
+  qty.min=p[3]==="kg"?"0.1":"1";qty.step=p[3]==="kg"?"0.1":"1";
+  let amount=Number.isFinite(n)&&n>0?n:0;
+  if(p[3]!=="kg")amount=Math.max(1,Math.round(amount));
+  total.textContent=money(Number(p[2])*amount);
+ }
+ category.addEventListener("change",fillItems);
+ item.addEventListener("change",updateEstimate);
+ qty.addEventListener("input",updateEstimate);
+ add.addEventListener("click",function(){
+  const p=selected();if(!p||typeof window.addLaundryItem!=="function")return;
+  let n=Number(qty.value);if(!Number.isFinite(n)||n<=0){alert("Please enter a valid quantity.");qty.focus();return;}
+  if(p[3]==="kg"){
+   n=Math.round(n*10)/10;window.addLaundryItem(Number(item.value));
+   const key=p[0]+" — "+p[1],input=[...document.querySelectorAll("#cart-items [data-qty-key]")].find(el=>el.dataset.qtyKey===key);
+   if(input){input.value=String(n);input.dispatchEvent(new Event("change",{bubbles:true}));}
+  }else{
+   n=Math.max(1,Math.round(n));for(let i=0;i<n;i++)window.addLaundryItem(Number(item.value));
+  }
+  const note=document.getElementById("lw-calc-note");note.textContent=p[1]+" added to your order cart.";
+  document.getElementById("order").scrollIntoView({behavior:"smooth",block:"start"});
+ });
+ window.addEventListener("lw-catalog-updated",function(e){if(Array.isArray(e.detail)){products=e.detail.map(p=>Array.isArray(p)?p:[p.category,p.name,p.price,p.unit]);fillCategories();}});
+ if(products.length)fillCategories();else{category.innerHTML="<option>Loading live prices…</option>";item.innerHTML="<option>Loading items…</option>";}
+ const track=document.getElementById("lw-track-form");
+ track.addEventListener("submit",function(e){
+  e.preventDefault();
+  const name=document.getElementById("lw-track-name").value.trim(),phone=document.getElementById("lw-track-phone").value.trim(),ref=document.getElementById("lw-track-ref").value.trim();
+  if(!/^[0-9+()\-\s]{8,18}$/.test(phone)){alert("Please enter a valid mobile number.");return;}
+  const msg="Hello Laundrywala, I would like to check my order status.\nName: "+name+"\nRegistered mobile: "+phone+"\nOrder ID / date: "+(ref||"Not provided");
+  window.open("https://wa.me/919370744947?text="+encodeURIComponent(msg),"_blank");
+ });
+ const review=document.getElementById("lw-review-form");
+ review.addEventListener("submit",function(e){
+  e.preventDefault();
+  const name=document.getElementById("lw-review-name").value.trim(),rating=document.getElementById("lw-review-rating").value,message=document.getElementById("lw-review-message").value.trim();
+  const msg="Hello Laundrywala, here is my feedback.\nName: "+name+"\nRating: "+rating+"/5\nFeedback: "+message;
+  window.open("https://wa.me/919370744947?text="+encodeURIComponent(msg),"_blank");
+ });
+})();
+</script></body></html>');
  win.document.close();
 }
 if(Array.isArray(catalogItems))renderPublicPrices(catalogItems);
