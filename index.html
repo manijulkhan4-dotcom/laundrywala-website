@@ -143,6 +143,27 @@ html{scroll-padding-top:100px}
 }
 @media(prefers-reduced-motion:reduce){.lw-scroll-guide,.lw-scroll-icon{animation:none}}
 
+
+/* Animated laundry showcase: fresh folds, steam press and service icons */
+.folded-stack{transform-box:fill-box;transform-origin:50% 100%;animation:lw-folded-bob 3.8s ease-in-out infinite}
+.iron-float{transform-box:fill-box;transform-origin:50% 80%;animation:lw-iron-glide 3.6s ease-in-out infinite}
+.steam{stroke-dasharray:8 8;animation:lw-steam-rise 2.2s ease-in-out infinite;opacity:0}
+.steam-two{animation-delay:.55s}.steam-three{animation-delay:1.05s}
+@keyframes lw-folded-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes lw-iron-glide{0%,100%{transform:translate(0,0) rotate(-1deg)}50%{transform:translate(-5px,-4px) rotate(1deg)}}
+@keyframes lw-steam-rise{0%{stroke-dashoffset:30;opacity:0;transform:translateY(9px)}35%{opacity:.9}100%{stroke-dashoffset:0;opacity:0;transform:translateY(-17px)}}
+#services .card{padding-top:62px}
+#services .card:after{position:absolute;top:18px;left:25px;width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:#fff4ce;font-size:21px;animation:lw-service-float 3.2s ease-in-out infinite}
+#services .card:nth-child(1):after{content:"👔"}
+#services .card:nth-child(2):after{content:"🧺";animation-delay:.3s}
+#services .card:nth-child(3):after{content:"♨️";animation-delay:.6s}
+#services .card:nth-child(4):after{content:"👟";animation-delay:.9s}
+#services .card:nth-child(5):after{content:"🛋️";animation-delay:1.2s}
+#services .card:nth-child(6):after{content:"🪟";animation-delay:1.5s}
+@keyframes lw-service-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+@media(max-width:700px){#services .card{padding-top:58px}#services .card:after{left:20px;top:15px}}
+@media(prefers-reduced-motion:reduce){.folded-stack,.iron-float,.steam,.card:after{animation:none!important}}
+
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
@@ -194,9 +215,26 @@ html{scroll-padding-top:100px}
 <path d="M278 100 Q298 91 318 100 L328 190 Q298 202 268 190 Z" fill="#55c6b0"/>
 <path d="M281 115 Q298 124 315 115" fill="none" stroke="#d8fff5" stroke-width="5" stroke-linecap="round"/>
 </g>
-<path d="M65 236 Q210 215 355 236" fill="none" stroke="#8dc7ed" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-<path d="M135 252 Q210 237 285 252" fill="none" stroke="#8dc7ed" stroke-width="3" stroke-linecap="round" opacity=".5"/>
-<path d="M158 280 Q210 270 262 280" fill="none" stroke="#8dc7ed" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+<!-- Neatly folded fresh laundry -->
+<g class="folded-stack">
+ <path d="M48 250 Q83 235 121 248 L132 270 Q91 281 54 269Z" fill="#f8bd20"/>
+ <path d="M53 242 Q88 226 126 241 L132 257 Q91 270 50 258Z" fill="#fff"/>
+ <path d="M60 232 Q91 217 123 230 L128 244 Q92 256 56 246Z" fill="#8fd8cf"/>
+ <path d="M68 238 Q91 230 116 237" fill="none" stroke="#d9fff8" stroke-width="3" stroke-linecap="round"/>
+</g>
+<!-- Animated steam iron -->
+<g class="steam-clouds" fill="none" stroke="#c9edff" stroke-width="4" stroke-linecap="round">
+ <path class="steam steam-one" d="M282 219 C267 207 296 198 282 184 C272 174 291 166 289 154"/>
+ <path class="steam steam-two" d="M305 215 C292 202 319 191 306 178 C298 168 316 158 312 147"/>
+ <path class="steam steam-three" d="M328 220 C315 208 340 198 329 187 C320 177 338 167 334 157"/>
+</g>
+<g class="iron-float">
+ <path d="M270 251 Q291 228 337 237 L365 263 Q367 271 355 274 L278 274 Q264 269 270 251Z" fill="#f8bd20" stroke="#fff3c8" stroke-width="3"/>
+ <path d="M288 244 Q290 218 318 216 Q340 216 347 245" fill="none" stroke="#e8f5ff" stroke-width="10" stroke-linecap="round"/>
+ <path d="M288 244 Q291 226 317 225 Q336 225 341 245" fill="none" stroke="#124d7d" stroke-width="5" stroke-linecap="round"/>
+ <path d="M278 259 Q319 247 357 264" fill="none" stroke="#fff7df" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="300" cy="263" r="3" fill="#124d7d"/><circle cx="316" cy="260" r="3" fill="#124d7d"/><circle cx="332" cy="260" r="3" fill="#124d7d"/>
+</g>
 </svg>
 <div class="scene-caption"><span class="scene-sparkle">✦</span> FRESH • CLEAN • CARE</div>
 </div></div></section>
