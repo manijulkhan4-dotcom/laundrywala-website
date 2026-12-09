@@ -782,14 +782,14 @@ function buildRateCard(items,autoPrint){
   e.preventDefault();
   const name=document.getElementById("lw-pickup-name").value.trim();
   const phone=document.getElementById("lw-pickup-phone").value.trim();
-  const digits=phone.replace(/\\D/g,"");
+  const digits=phone.replace(/[^0-9]/g,"");
   const address=document.getElementById("lw-pickup-address").value.trim();
   const pickupDate=date.value,time=document.getElementById("lw-pickup-time").value;
   const notes=document.getElementById("lw-pickup-notes").value.trim();
   const feedback=document.getElementById("lw-pickup-feedback");
   if(digits.length<10||digits.length>13){feedback.textContent="Please enter a valid mobile number.";document.getElementById("lw-pickup-phone").focus();return;}
   if(!name||!address||!pickupDate||!time){feedback.textContent="Please complete all required fields.";return;}
-  const msg="Hello Laundrywala, I would like to request a pickup.\\nName: "+name+"\\nMobile: "+phone+"\\nPickup address: "+address+"\\nPreferred date: "+pickupDate+"\\nPreferred time: "+time+"\\nInstructions: "+(notes||"None")+"\\nPlease confirm availability and pickup timing.";
+  const msg="Hello Laundrywala, I would like to request a pickup.\nName: "+name+"\nMobile: "+phone+"\nPickup address: "+address+"\nPreferred date: "+pickupDate+"\nPreferred time: "+time+"\nInstructions: "+(notes||"None")+"\nPlease confirm availability and pickup timing.";
   const url="https://wa.me/919370744947?text="+encodeURIComponent(msg);
   const tab=window.open("about:blank","_blank");
   if(tab){tab.location.href=url;feedback.textContent="WhatsApp opened. Please send the request and wait for our team's confirmation.";}
