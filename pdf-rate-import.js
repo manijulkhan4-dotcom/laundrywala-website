@@ -23,6 +23,7 @@ const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, c =>
 const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]/g, "").replace(/^stach$/, "starch");
 let signedOwner = false;
 let pendingChanges = [];
+let pendingNewItems = [];
 let pendingReviewRows = [];
 let currentCatalogItems = [];
 let currentFileName = "";
@@ -38,7 +39,7 @@ function mount() {
     '<p style="margin:0 0 14px;color:#63758a">Choose a separate file option. Review extracted prices before approving any change.</p>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">' +
     [['PDF','application/pdf,.pdf'],['Excel','.xlsx,.xls'],['Word','.docx'],['Image','.jpg,.jpeg,.png']].map(([label,accept],i)=>'<div style="background:#fff;border:1px solid #ccd7e2;border-radius:10px;padding:12px"><b>'+label+' Upload</b><input id="lw-rate-file-'+i+'" type="file" accept="'+accept+'" style="display:block;width:100%;margin:10px 0"><button type="button" data-read-format="'+i+'">Read '+label+' & Compare</button></div>').join('') +
-    '</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button id="lw-approve-pdf" type="button" disabled style="background:#147a43">Approve & Update Website</button></div>' +
+    '</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button id="lw-approve-pdf" type="button" disabled style="background:#147a43">Approve All & Update Website</button></div>' +
     '<p id="lw-pdf-status" role="status" aria-live="polite" style="font-weight:700;margin:12px 0;color:#082b50">Only the authorised owner can use this tool. No changes are published until you approve.</p>' +
     '<div id="lw-pdf-summary"></div><button id="lw-open-review-fullscreen" type="button" style="display:none;margin:12px 0;padding:12px 18px;background:#082b50;color:white;border:0;border-radius:8px;font-weight:700;cursor:pointer">Open Full Screen Review</button><div id="lw-pdf-preview" style="overflow-x:auto"></div>' +
     '<p style="font-size:12px;color:#63758a;margin:12px 0 0">Image OCR may misread text. Check every row carefully before approval.</p>';
@@ -272,13 +273,23 @@ function parseRateChanges(lines, catalog) {
       const found = catalog.find(p => normalize(p[0]) === normalize(option));
       if (found) return found[0];
     }
-    return "";
+    // Preserve recognised canonical categories when the website catalogue is empty.
+    return (options || []).find(Boolean) || "";
   }
   function categoryForSource(sourceCategory, hint) {
     const source = String(sourceCategory || "").replace(/\s+/g," ").trim().toUpperCase();
-    if (source === "DRY CLEAN") return findCategory(categoryAliases[hint] || []);
+    if (source === "DRY CLEAN") {
+      const dryCleanMap = {
+        "MEN": ["Men’s Dry Cleaning", "Men's Dry Cleaning"],
+        "WOMEN": ["Women’s Dry Cleaning", "Women's Dry Cleaning"],
+        "KIDS": ["Kids’ Dry Cleaning", "Kids' Dry Cleaning"],
+        "HOUSEHOLD": ["Household – Dry Cleaning", "Household Dry Cleaning"],
+        "ACCESSORIES": ["Accessories – Dry Cleaning", "Accessories Dry Cleaning"]
+      };
+      return findCategory(dryCleanMap[hint] || []);
+    }
     const fixed = {
-      "LAUNDRY BY KG": ["Laundry by KG", "Laundry – By KG"],
+      "LAUNDRY BY KG": ["Laundry – By KG", "Laundry by KG"],
       "IRONING": ["Ironing"],
       "SHOE CLEANING": ["Shoe & Helmet Cleaning"],
       "SOFA CLEANING": ["Sofa Cleaning"],
@@ -286,8 +297,7 @@ function parseRateChanges(lines, catalog) {
       "CARPET CLEANING": ["Carpet Cleaning"],
       "CURTAIN CLEANING": ["Curtain Cleaning"]
     };
-    // PREMIUM, STEAM IRON and DRYCLEAN WITH STARCH are intentionally not
-    // guessed into another website category. They remain manual-review rows.
+    // PREMIUM, STEAM IRON and DRYCLEAN WITH STARCH remain manual-review rows.
     return findCategory(fixed[source] || []);
   }
   for (const line of lines) {
@@ -360,6 +370,7 @@ async function readRateFile(formatIndex) {
   readButton.disabled = true;
   approveButton.disabled = true;
   pendingChanges = [];
+  pendingNewItems = [];
   document.getElementById("lw-pdf-preview").innerHTML = "";
   document.getElementById("lw-pdf-summary").innerHTML = "";
   setStatus("Reading " + ext.toUpperCase() + " file and comparing prices…");
@@ -372,6 +383,33 @@ async function readRateFile(formatIndex) {
     if (!extracted.lines.length) throw new Error("No readable text was found. For scanned documents, try a clear JPG/PNG image.");
     const result = parseRateChanges(extracted.lines, catalog);
     pendingChanges = result.changes;
+    const safeCategoryNames = new Set([
+      "Men’s Dry Cleaning", "Women's Dry Cleaning", "Women’s Dry Cleaning",
+      "Men's Dry Cleaning", "Kids’ Dry Cleaning", "Kids' Dry Cleaning",
+      "Household – Dry Cleaning", "Household Dry Cleaning",
+      "Accessories – Dry Cleaning", "Accessories Dry Cleaning",
+      "Laundry – By KG", "Laundry by KG", "Ironing",
+      "Shoe & Helmet Cleaning", "Sofa Cleaning", "Starch",
+      "Carpet Cleaning", "Curtain Cleaning"
+    ]);
+    const pdfNameCounts = new Map();
+    for (const row of result.rows) {
+      const key = normalize(row.pdfName);
+      if (key) pdfNameCounts.set(key, (pdfNameCounts.get(key) || 0) + 1);
+    }
+    pendingNewItems = result.rows.map((row,rowIndex) => ({row,rowIndex}))
+      .filter(({row}) => row.status === "Unmatched — manual review" &&
+        row.newPrice != null && row.pdfName && row.pdfName !== "(blank item name)" &&
+        safeCategoryNames.has(row.category) &&
+        !catalog.some(item => normalize(item[1]) === normalize(row.pdfName)) &&
+        pdfNameCounts.get(normalize(row.pdfName)) === 1)
+      .map(({row,rowIndex}) => ({
+        rowIndex, category:row.category, name:row.pdfName, price:Number(row.newPrice),
+        unit: row.category === "Laundry – By KG" || row.category === "Laundry by KG" ? "kg" :
+          row.category === "Shoe & Helmet Cleaning" ? "pair" :
+          /Sofa Cleaning|Carpet Cleaning|Curtain Cleaning/.test(row.category) ? "service" : "piece",
+        page:row.page
+      }));
     pendingReviewRows = result.rows;
     currentFileName = file.name;
     const summary = document.getElementById("lw-pdf-summary");
@@ -391,35 +429,19 @@ async function readRateFile(formatIndex) {
     }).join("");
     const renderReviewRows = list => list.map(x => {
       const index = result.rows.indexOf(x);
-      const cats = [...new Set(catalog.map(p => p[0]))].sort((a,b) => a.localeCompare(b));
-      // Preselect the detected category when it maps to a real website category.
-      // This applies to unmatched item names too; the owner still approves each row.
-      const reviewName = normalize(x.pdfName);
-      const existingNameMatches = catalog.filter(p => normalize(p[1]) === reviewName);
-      const matchingCategories = [...new Set(existingNameMatches.map(p => p[0]))];
-      const detectedCategory = cats.find(c => normalize(c) === normalize(x.category)) || "";
-      const suggestedCategory = matchingCategories.length === 1 ? matchingCategories[0] :
-        (matchingCategories.length > 1 && matchingCategories.some(c => normalize(c) === normalize(detectedCategory))
-          ? matchingCategories.find(c => normalize(c) === normalize(detectedCategory))
-          : (matchingCategories.length === 0 ? detectedCategory : ""));
-      const options = '<option value="">Choose the correct category…</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (normalize(c) === normalize(suggestedCategory) ? ' selected' : '') + '>' + esc(c) + (matchingCategories.some(m => normalize(m) === normalize(c)) ? ' — existing item' : '') + '</option>').join("") + '<option value="__new__">＋ Create new category</option>';
-      const categoryHint = matchingCategories.length > 1
-        ? '<div style="font-size:11px;color:#9a5b00;margin-top:5px">This name exists in: ' + matchingCategories.map(esc).join(', ') + '. Select the category matching the PDF.</div>'
-        : matchingCategories.length === 1
-          ? '<div style="font-size:11px;color:#17633a;margin-top:5px">Existing item found in ' + esc(matchingCategories[0]) + '.</div>'
-          : '';
-      const price = x.newPrice == null ? "" : String(x.newPrice);
-      const name = x.pdfName && x.pdfName !== "(blank item name)" ? x.pdfName : "";
-      return '<tr data-review-row="' + index + '" style="border-bottom:1px solid #e1e8ef;vertical-align:top">' +
+      const categoryLabel = x.category && !/manual review|not identified|missing category/i.test(x.category) ? x.category : "Category needs manual review";
+      const price = x.newPrice == null ? "—" : "₹" + Number(x.newPrice).toLocaleString("en-IN");
+      const unit = x.category === "Laundry – By KG" || x.category === "Laundry by KG" ? "kg" :
+        x.category === "Shoe & Helmet Cleaning" ? "pair" :
+        /Sofa Cleaning|Carpet Cleaning|Curtain Cleaning/.test(x.category) ? "service" : "piece";
+      const eligible = pendingNewItems.some(item => item.rowIndex === index);
+      return '<tr style="border-bottom:1px solid #e1e8ef;vertical-align:top">' +
         '<td style="padding:9px">' + esc(x.pdfName || "Blank item") + '<div style="font-size:11px;color:#63758a">' + esc(x.page) + '</div></td>' +
-        '<td style="padding:9px">' + esc(x.category || "Category not identified") + '<div style="font-size:11px;color:#9a5b00">' + esc(x.status) + '</div></td>' +
-        '<td style="padding:9px;min-width:160px"><select data-review-category="' + index + '" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px">' + options + '</select>' + categoryHint + '<input data-custom-category="' + index + '" placeholder="New category name" hidden style="width:100%;margin-top:6px;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
-        '<td style="padding:9px;min-width:150px"><input data-review-name="' + index + '" value="' + esc(name) + '" placeholder="Item name" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
-        '<td style="padding:9px;min-width:110px"><input data-review-price="' + index + '" type="number" min="0.01" step="0.01" value="' + esc(price) + '" placeholder="Price ₹" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
-        '<td style="padding:9px;min-width:110px"><select data-review-unit="' + index + '" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px"><option value="piece">piece</option><option value="kg">kg</option><option value="pair">pair</option><option value="service">service</option></select></td>' +
-        '<td style="padding:9px"><button type="button" data-approve-review="' + index + '" style="background:#147a43;color:white;border:0;border-radius:7px;padding:9px 12px;font-weight:700;white-space:nowrap">Approve & Save</button></td></tr>';
+        '<td style="padding:9px">' + esc(categoryLabel) + '<div style="font-size:11px;color:' + (eligible ? '#17633a' : '#9a5b00') + '">' + (eligible ? 'Auto-categorised · ready for batch approval' : esc(x.status)) + '</div></td>' +
+        '<td style="padding:9px">' + esc(x.pdfName || "—") + '</td>' +
+        '<td style="padding:9px;text-align:right;font-weight:700">' + price + '</td><td style="padding:9px">' + unit + '</td></tr>';
     }).join("");
-    const reviewHead = '<table style="width:100%;min-width:980px;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Source item / row</th><th style="padding:9px;text-align:left">Detected category / reason</th><th style="padding:9px;text-align:left">Website category</th><th style="padding:9px;text-align:left">Website item name</th><th style="padding:9px;text-align:left">Price ₹</th><th style="padding:9px;text-align:left">Unit</th><th style="padding:9px;text-align:left">Approval</th></tr></thead><tbody>';
+    const reviewHead = '<table style="width:100%;min-width:760px;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">PDF item</th><th style="padding:9px;text-align:left">Automatic category / status</th><th style="padding:9px;text-align:left">Item name</th><th style="padding:9px;text-align:right">Price ₹</th><th style="padding:9px;text-align:left">Unit</th></tr></thead><tbody>';
     const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">Source item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">File price</th><th style="padding:9px;text-align:left">Page / Row</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
     const reviewFullscreenButton = document.getElementById("lw-open-review-fullscreen");
     if (reviewFullscreenButton) reviewFullscreenButton.style.display = result.rows.length ? "inline-block" : "none";
@@ -428,12 +450,12 @@ async function readRateFile(formatIndex) {
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
         (matchedRows.length ? tableHead + renderRows(matchedRows) + '</tbody></table>' : '<p>No unique name matches found.</p>') +
         '<h3 style="color:#9a5b00;margin:16px 0 6px">Not matched / needs review (' + unmatchedRows.length + ')</h3>' +
-        '<p style="font-size:13px;color:#63758a">For each row, choose an existing category or create a new one. Edit the item name, price and unit if needed, then press Approve & Save. A missing category or item is created only after your approval. Rows are saved one at a time.</p>' +
+        '<p style="font-size:13px;color:#63758a">Recognised PDF sections are categorised automatically. Safe new items and matched price changes can be approved together with the single button above. Ambiguous, duplicate, invalid-price and unsupported-section rows are excluded and will not be changed.</p>' +
         (unmatchedRows.length ? reviewHead + renderReviewRows(unmatchedRows) + '</tbody></table>' : '<p>All PDF rows matched uniquely.</p>')
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
-    if (pendingChanges.length && !(ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288)) {
+    if ((pendingChanges.length || pendingNewItems.length) && !(ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288)) {
       approveButton.disabled = false;
-      setStatus("Review every extracted row. Only matched rows with clear prices can be approved.");
+      setStatus("Ready: " + pendingChanges.length + " existing price changes and " + pendingNewItems.length + " auto-categorised new items. One approval saves all eligible rows.");
     } else if (ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288) {
       setStatus("PDF audit incomplete: expected 288 priced rows but extracted " + result.rows.length + ". Approval is disabled; nothing has been changed.", true);
     } else {
@@ -528,38 +550,46 @@ async function approveReviewRow(rowIndex, button) {
 async function approveChanges() {
   const button = document.getElementById("lw-approve-pdf");
   if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return showApprovalMessage("Owner sign-in expired. Please sign in again.", true);
-  if (!pendingChanges.length) return showApprovalMessage("There are no changes to approve.", true);
-  if (!window.confirm("Approve " + pendingChanges.length + " price changes from " + currentFileName + " and update the live customer Price Menu and Order Cart?")) return;
+  if (!pendingChanges.length && !pendingNewItems.length) return showApprovalMessage("There are no safe rows ready for approval.", true);
+  const total = pendingChanges.length + pendingNewItems.length;
+  if (!window.confirm("Approve " + total + " eligible rows from " + currentFileName + "? Existing items will have price changed only. New items will be added under their detected categories. Ambiguous/duplicate/unsupported rows will be skipped.")) return;
   button.disabled = true;
-  setStatus("Saving approved prices and rate history…");
+  setStatus("Saving all approved prices and new items…");
   try {
     const snapshot = await getDoc(catalogRef);
     if (!snapshot.exists()) throw new Error("Live catalogue not found. No changes saved.");
     const data = snapshot.data();
-    const current = getCatalogItems(data);
-    const updated = current.map(p => p.slice());
+    const updated = getCatalogItems(data).map(p => p.slice());
     const approved = [];
+    const skipped = [];
     for (const change of pendingChanges) {
-      const index = updated.findIndex(p => p[0] === change.category && p[1] === change.name);
-      if (index < 0) continue;
-      const oldPrice = Number(updated[index][2]);
-      updated[index][2] = Number(change.newPrice);
-      approved.push({ category:change.category, name:change.name, unit:change.unit, oldPrice, newPrice:Number(change.newPrice), pdfPage:change.page });
+      const candidates = updated.map((p,i)=>({p,i})).filter(x =>
+        normalize(x.p[0]) === normalize(change.category) && normalize(x.p[1]) === normalize(change.name));
+      if (candidates.length !== 1) { skipped.push(change.name); continue; }
+      const item = candidates[0].p;
+      const oldPrice = Number(item[2]);
+      item[2] = Number(change.newPrice);
+      approved.push({category:item[0],name:item[1],unit:item[3],oldPrice,newPrice:Number(change.newPrice),pdfPage:change.page,action:"updated-existing-item-price-only"});
     }
-    if (!approved.length) throw new Error("The catalogue changed since the PDF was read. Please read the PDF again.");
-    const historyEntry = { fileName:currentFileName, approvedAt:new Date().toISOString(), approvedBy:OWNER, changeCount:approved.length, changes:approved };
+    for (const item of pendingNewItems) {
+      if (updated.some(p => normalize(p[1]) === normalize(item.name))) { skipped.push(item.name); continue; }
+      updated.push([item.category,item.name,item.price,item.unit]);
+      approved.push({category:item.category,name:item.name,unit:item.unit,oldPrice:null,newPrice:item.price,pdfPage:item.page,action:"created-new-item"});
+    }
+    if (!approved.length) throw new Error("No eligible rows could be saved. The live catalogue may have changed; please read the file again.");
     const history = Array.isArray(data.rateHistory) ? data.rateHistory.slice() : [];
-    history.unshift(historyEntry);
-    await setDoc(catalogRef, { ...data, items:updated.map(p => ({category:p[0],name:p[1],price:Number(p[2]),unit:p[3]})), rateHistory:history.slice(0,10), updatedAt:new Date().toISOString() });
-    window.dispatchEvent(new CustomEvent("lw-catalog-updated", { detail:updated }));
-    pendingChanges = [];
-    document.getElementById("lw-pdf-preview").innerHTML = "";
-    document.getElementById("lw-pdf-summary").innerHTML = "";
-    showApprovalMessage("Approved successfully. Customer Price Menu and Order Cart now use the new prices. A rate-history entry was saved.");
-  } catch (error) {
-    console.error("Laundrywala PDF rate approval:", error);
-    showApprovalMessage("Save failed: " + (error.message || "Please try again."), true);
-    button.disabled = false;
+    history.unshift({fileName:currentFileName,approvedAt:new Date().toISOString(),approvedBy:OWNER,changeCount:approved.length,changes:approved});
+    await setDoc(catalogRef,{...data,items:updated.map(p=>({category:p[0],name:p[1],price:Number(p[2]),unit:p[3]})),rateHistory:history.slice(0,10),updatedAt:new Date().toISOString()});
+    window.dispatchEvent(new CustomEvent("lw-catalog-updated",{detail:updated}));
+    pendingChanges=[]; pendingNewItems=[]; pendingReviewRows=[];
+    document.getElementById("lw-pdf-preview").innerHTML="";
+    document.getElementById("lw-pdf-summary").innerHTML="";
+    showApprovalMessage("Saved " + approved.length + " rows successfully. Existing items: price changed only. New items: automatically categorised and added. " + skipped.length + " rows skipped because they were no longer unique or safe.");
+    setStatus("Approved and saved " + approved.length + " rows. " + skipped.length + " rows skipped for safety.");
+  } catch(error) {
+    console.error("Laundrywala PDF rate approval:",error);
+    showApprovalMessage("Save failed: " + (error.message || "Please try again."),true);
+    button.disabled=false;
   }
 }
 
