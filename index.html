@@ -225,23 +225,24 @@ html{scroll-padding-top:100px}
 @media(prefers-reduced-motion:reduce){.lw-coach-cartoon,.lw-coach-character,.lw-coach-down-arrow,.lw-coach-speech,.lw-coach-spark{animation:none!important}}
 
 
-/* Scroll-triggered floating laundry animation */
+/* Scroll-triggered premium fabric motion */
 main>section:not(.hero){position:relative;isolation:isolate;overflow:hidden}
 main>section:not(.hero)>.wrap{position:relative;z-index:1}
-.lw-scroll-garments{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0}
-.lw-scroll-garment{position:absolute;left:-14%;top:18%;font-size:clamp(30px,4vw,54px);line-height:1;opacity:0;filter:drop-shadow(0 8px 8px #082b5018);will-change:transform,opacity}
-.lw-scroll-garment.g2{top:48%;left:-18%;font-size:clamp(25px,3.4vw,43px)}
-.lw-scroll-garment.g3{top:73%;left:-12%;font-size:clamp(22px,3vw,38px)}
-.lw-scroll-garment.g4{top:31%;left:auto;right:-16%;font-size:clamp(26px,3.5vw,46px)}
-.lw-scroll-garments.is-moving{opacity:1}
-.lw-scroll-garments.is-moving .g1{animation:lw-clothes-drift 2.6s cubic-bezier(.2,.65,.25,1) both}
-.lw-scroll-garments.is-moving .g2{animation:lw-clothes-drift 3.1s .16s cubic-bezier(.2,.65,.25,1) both}
-.lw-scroll-garments.is-moving .g3{animation:lw-clothes-drift 2.8s .32s cubic-bezier(.2,.65,.25,1) both}
-.lw-scroll-garments.is-moving .g4{animation:lw-clothes-drift-reverse 3s .22s cubic-bezier(.2,.65,.25,1) both}
-@keyframes lw-clothes-drift{0%{transform:translate3d(0,45px,0) rotate(-28deg) scale(.65);opacity:0}22%{opacity:.32}72%{opacity:.25}100%{transform:translate3d(125vw,-35px,0) rotate(24deg) scale(1.08);opacity:0}}
-@keyframes lw-clothes-drift-reverse{0%{transform:translate3d(0,35px,0) rotate(25deg) scale(.7);opacity:0}25%{opacity:.3}75%{opacity:.22}100%{transform:translate3d(-125vw,-28px,0) rotate(-22deg) scale(1.05);opacity:0}}
-@media(max-width:700px){.lw-scroll-garment{font-size:30px}.lw-scroll-garment.g2{font-size:25px}.lw-scroll-garment.g3{font-size:22px}.lw-scroll-garment.g4{font-size:26px}}
-@media(prefers-reduced-motion:reduce){.lw-scroll-garments,.lw-scroll-garment{display:none!important}}
+.lw-scroll-garments{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.lw-scroll-garment{position:absolute;width:clamp(76px,10vw,132px);height:auto;opacity:0;filter:drop-shadow(0 13px 12px #082b5025);transform-origin:50% 45%;will-change:transform,opacity}
+.lw-scroll-garment.g1{left:-12%;top:12%;width:clamp(82px,10vw,130px)}
+.lw-scroll-garment.g2{left:-15%;top:54%;width:clamp(70px,8vw,108px)}
+.lw-scroll-garment.g3{right:-13%;top:24%;width:clamp(78px,9vw,116px)}
+.lw-scroll-garment.g4{right:-14%;top:66%;width:clamp(68px,8vw,104px)}
+.lw-scroll-garments.is-moving .g1{animation:lw-fabric-left 3.8s cubic-bezier(.18,.7,.25,1) both}
+.lw-scroll-garments.is-moving .g2{animation:lw-fabric-left 4.4s .35s cubic-bezier(.18,.7,.25,1) both}
+.lw-scroll-garments.is-moving .g3{animation:lw-fabric-right 4.1s .18s cubic-bezier(.18,.7,.25,1) both}
+.lw-scroll-garments.is-moving .g4{animation:lw-fabric-right 4.6s .55s cubic-bezier(.18,.7,.25,1) both}
+.lw-scroll-garment svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes lw-fabric-left{0%{transform:translate3d(0,35px,0) rotate(-18deg) scale(.72);opacity:0}18%{opacity:.34}45%{transform:translate3d(24vw,-5px,0) rotate(7deg) scale(1);opacity:.29}75%{opacity:.24}100%{transform:translate3d(58vw,-28px,0) rotate(19deg) scale(.9);opacity:0}}
+@keyframes lw-fabric-right{0%{transform:translate3d(0,28px,0) rotate(17deg) scale(.72);opacity:0}18%{opacity:.32}48%{transform:translate3d(-25vw,-8px,0) rotate(-8deg) scale(1);opacity:.27}78%{opacity:.2}100%{transform:translate3d(-60vw,-35px,0) rotate(-20deg) scale(.88);opacity:0}}
+@media(max-width:700px){.lw-scroll-garment.g1{width:74px}.lw-scroll-garment.g2{width:62px}.lw-scroll-garment.g3{width:68px}.lw-scroll-garment.g4{width:58px}}
+@media(prefers-reduced-motion:reduce){.lw-scroll-garments{display:none!important}}
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
@@ -761,11 +762,16 @@ try{
 (function(){
  const sections=[...document.querySelectorAll('main>section:not(.hero)')];
  if(!sections.length||!('IntersectionObserver' in window))return;
- const clothes=['👕','🧦','🧥','👚'];
+ const art=[
+  '<svg viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="lw-shirt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4d2"/><stop offset="1" stop-color="#f4bd32"/></linearGradient></defs><path d="M38 15 51 8h18l13 7 25 18-13 24-14-9v69H40V48l-14 9-13-24z" fill="url(#lw-shirt)" stroke="#c38a13" stroke-width="2.5" stroke-linejoin="round"/><path d="m51 8 9 15 9-15M60 23v96M47 51h8m10 0h8" fill="none" stroke="#d29b26" stroke-width="2.5" stroke-linecap="round"/><path d="M60 25 55 31l5 6 5-6z" fill="#fff" opacity=".8"/></svg>',
+  '<svg viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="lw-pants" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7eb6d9"/><stop offset="1" stop-color="#285d8b"/></linearGradient></defs><path d="M25 10h70l-5 48-12 61H54L48 66l-6 53H17L29 58z" fill="url(#lw-pants)" stroke="#17466e" stroke-width="3" stroke-linejoin="round"/><path d="M25 10h70l-2 14H27zM60 24v37M31 33h14m30 0h14" fill="none" stroke="#d8efff" stroke-width="2.5" stroke-linecap="round"/><path d="m18 119 18 1m36 0 18-1" stroke="#d8efff" stroke-width="3" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="lw-towel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9f1ed"/><stop offset="1" stop-color="#7dbdb4"/></linearGradient></defs><path d="M23 17q0-7 8-7h61q8 0 8 8v91q0 8-8 8H30q-8 0-8-8z" fill="url(#lw-towel)" stroke="#4b928b" stroke-width="3"/><path d="M31 22h61M31 101h61M37 31v61m46-61v61" stroke="#fff" stroke-width="3" opacity=".75" stroke-linecap="round"/><path d="M45 45q15-9 30 0M45 78q15 9 30 0" fill="none" stroke="#4b928b" stroke-width="2" opacity=".55"/></svg>',
+  '<svg viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="lw-dress" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d8e5"/><stop offset="1" stop-color="#d78cae"/></linearGradient></defs><path d="M47 12h26l7 22 18 13-12 19-9-7 18 57H25l18-57-9 7-12-19 18-13z" fill="url(#lw-dress)" stroke="#a95880" stroke-width="3" stroke-linejoin="round"/><path d="M47 12q13 17 26 0M60 31v18m-17 15h34" fill="none" stroke="#fff" stroke-width="3" opacity=".8" stroke-linecap="round"/><path d="M60 50 52 59l8 7 8-7z" fill="#fff" opacity=".75"/></svg>'
+ ];
  sections.forEach(section=>{
   if(section.querySelector(':scope>.lw-scroll-garments'))return;
   const layer=document.createElement('div');layer.className='lw-scroll-garments';layer.setAttribute('aria-hidden','true');
-  clothes.forEach((item,i)=>{const piece=document.createElement('span');piece.className='lw-scroll-garment g'+(i+1);piece.textContent=item;layer.appendChild(piece);});
+  art.forEach((svg,i)=>{const piece=document.createElement('span');piece.className='lw-scroll-garment g'+(i+1);piece.innerHTML=svg;layer.appendChild(piece);});
   section.prepend(layer);
  });
  const observer=new IntersectionObserver(entries=>{
@@ -774,7 +780,7 @@ try{
    if(entry.isIntersecting){layer.classList.remove('is-moving');void layer.offsetWidth;layer.classList.add('is-moving');}
    else layer.classList.remove('is-moving');
   });
- },{threshold:.18,rootMargin:'0px 0px -8% 0px'});
+ },{threshold:.12,rootMargin:'0px 0px -5% 0px'});
  sections.forEach(section=>observer.observe(section));
 })();
 </script>
