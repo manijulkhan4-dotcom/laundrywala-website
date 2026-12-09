@@ -360,6 +360,31 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
  .laundry-scene,.lw-scroll-garment,.scroll-reveal{animation:none!important;transition:none!important}
  .lw-scroll-garment{display:none!important}
 }
+
+/* FIX: make scroll-triggered clothes clearly visible and animate on every section */
+.lw-scroll-garments{z-index:0!important;opacity:1!important;overflow:hidden;pointer-events:none}
+.lw-scroll-garment{opacity:.38!important;filter:drop-shadow(0 10px 12px #082b5030)!important;will-change:transform}
+.lw-scroll-garment.g1{display:block!important;left:1%!important;top:10%!important;width:clamp(76px,9vw,112px)!important}
+.lw-scroll-garment.g2{display:block!important;left:3%!important;top:auto!important;bottom:7%!important;width:clamp(62px,7vw,88px)!important}
+.lw-scroll-garment.g3{display:block!important;right:1%!important;left:auto!important;top:16%!important;bottom:auto!important;width:clamp(72px,8vw,100px)!important}
+.lw-scroll-garment.g4{display:block!important;right:3%!important;left:auto!important;top:auto!important;bottom:8%!important;width:clamp(62px,7vw,86px)!important}
+.lw-scroll-garments.is-moving .g1{animation:lw-visible-cloth-left 3.5s ease-in-out both!important}
+.lw-scroll-garments.is-moving .g2{animation:lw-visible-cloth-left 4s .18s ease-in-out both!important}
+.lw-scroll-garments.is-moving .g3{animation:lw-visible-cloth-right 3.7s .1s ease-in-out both!important}
+.lw-scroll-garments.is-moving .g4{animation:lw-visible-cloth-right 4.2s .3s ease-in-out both!important}
+@keyframes lw-visible-cloth-left{0%{transform:translate3d(-8px,24px,0) rotate(-12deg) scale(.82)}45%{transform:translate3d(34px,-7px,0) rotate(7deg) scale(1.04)}100%{transform:translate3d(65px,-20px,0) rotate(13deg) scale(.94)}}
+@keyframes lw-visible-cloth-right{0%{transform:translate3d(8px,22px,0) rotate(12deg) scale(.82)}45%{transform:translate3d(-34px,-8px,0) rotate(-7deg) scale(1.04)}100%{transform:translate3d(-65px,-20px,0) rotate(-13deg) scale(.94)}}
+@media(max-width:700px){
+ .lw-scroll-garment{opacity:.32!important}
+ .lw-scroll-garment.g1{width:58px!important;left:0!important;top:8%!important}
+ .lw-scroll-garment.g2{width:48px!important;left:1%!important;bottom:5%!important}
+ .lw-scroll-garment.g3{width:56px!important;right:0!important;top:12%!important}
+ .lw-scroll-garment.g4{width:46px!important;right:1%!important;bottom:5%!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .lw-scroll-garments{display:none!important}
+}
+
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
