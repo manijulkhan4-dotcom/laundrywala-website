@@ -380,7 +380,10 @@ async function readRateFile(formatIndex) {
     const renderReviewRows = list => list.map(x => {
       const index = result.rows.indexOf(x);
       const cats = [...new Set(catalog.map(p => p[0]))].sort((a,b) => a.localeCompare(b));
-      const options = '<option value="">Choose category…</option>' + cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("") + '<option value="__new__">＋ Create new category</option>';
+      // Preselect the detected category when it maps to a real website category.
+      // This applies to unmatched item names too; the owner still approves each row.
+      const suggestedCategory = cats.find(c => normalize(c) === normalize(x.category)) || "";
+      const options = '<option value="">Choose category…</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (normalize(c) === normalize(suggestedCategory) ? ' selected' : '') + '>' + esc(c) + '</option>').join("") + '<option value="__new__">＋ Create new category</option>';
       const price = x.newPrice == null ? "" : String(x.newPrice);
       const name = x.pdfName && x.pdfName !== "(blank item name)" ? x.pdfName : "";
       return '<tr data-review-row="' + index + '" style="border-bottom:1px solid #e1e8ef;vertical-align:top">' +
