@@ -40,12 +40,37 @@ function mount() {
     [['PDF','application/pdf,.pdf'],['Excel','.xlsx,.xls'],['Word','.docx'],['Image','.jpg,.jpeg,.png']].map(([label,accept],i)=>'<div style="background:#fff;border:1px solid #ccd7e2;border-radius:10px;padding:12px"><b>'+label+' Upload</b><input id="lw-rate-file-'+i+'" type="file" accept="'+accept+'" style="display:block;width:100%;margin:10px 0"><button type="button" data-read-format="'+i+'">Read '+label+' & Compare</button></div>').join('') +
     '</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button id="lw-approve-pdf" type="button" disabled style="background:#147a43">Approve & Update Website</button></div>' +
     '<p id="lw-pdf-status" role="status" aria-live="polite" style="font-weight:700;margin:12px 0;color:#082b50">Only the authorised owner can use this tool. No changes are published until you approve.</p>' +
-    '<div id="lw-pdf-summary"></div><div id="lw-pdf-preview" style="overflow-x:auto"></div>' +
+    '<div id="lw-pdf-summary"></div><button id="lw-open-review-fullscreen" type="button" style="display:none;margin:12px 0;padding:12px 18px;background:#082b50;color:white;border:0;border-radius:8px;font-weight:700;cursor:pointer">Open Full Screen Review</button><div id="lw-pdf-preview" style="overflow-x:auto"></div>' +
     '<p style="font-size:12px;color:#63758a;margin:12px 0 0">Image OCR may misread text. Check every row carefully before approval.</p>';
   status.insertAdjacentElement("afterend", panel);
   panel.querySelectorAll('[data-read-format]').forEach(button => button.addEventListener("click", () => readRateFile(Number(button.dataset.readFormat))));
   document.getElementById("lw-approve-pdf").addEventListener("click", approveChanges);
   const preview = document.getElementById("lw-pdf-preview");
+  const fullScreenButton = document.getElementById("lw-open-review-fullscreen");
+  fullScreenButton.addEventListener("click", () => {
+    if (preview.dataset.fullscreen === "true") return;
+    preview.dataset.fullscreen = "true";
+    preview.dataset.oldStyle = preview.getAttribute("style") || "";
+    preview.style.cssText = "position:fixed;inset:0;z-index:2147482000;background:#fff;padding:18px 22px 28px;overflow:auto;box-sizing:border-box;width:100vw;height:100vh;max-width:none;border:0";
+    document.body.style.overflow = "hidden";
+    const close = document.createElement("div");
+    close.id = "lw-review-fullscreen-bar";
+    close.style.cssText = "position:sticky;top:-18px;z-index:5;background:#082b50;color:white;padding:12px 14px;margin:-18px -22px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px";
+    close.innerHTML = '<strong style="font-size:17px">Laundrywala — Full Screen Review</strong><button type="button" style="background:#f4c542;color:#082b50;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer">Close Full Screen</button>';
+    close.querySelector("button").addEventListener("click", closeFullScreenReview);
+    preview.prepend(close);
+  });
+  function closeFullScreenReview() {
+    if (preview.dataset.fullscreen !== "true") return;
+    const close = document.getElementById("lw-review-fullscreen-bar");
+    if (close) close.remove();
+    preview.setAttribute("style", preview.dataset.oldStyle || "overflow-x:auto");
+    delete preview.dataset.fullscreen;
+    delete preview.dataset.oldStyle;
+    document.body.style.overflow = "";
+  }
+  document.addEventListener("keydown", event => { if (event.key === "Escape") closeFullScreenReview(); });
+
   preview.addEventListener("change", event => {
     const select = event.target.closest("[data-review-category]");
     if (select) {
@@ -365,6 +390,7 @@ async function readRateFile(formatIndex) {
     }).join("");
     const reviewHead = '<table style="width:100%;min-width:980px;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Source item / row</th><th style="padding:9px;text-align:left">Detected category / reason</th><th style="padding:9px;text-align:left">Website category</th><th style="padding:9px;text-align:left">Website item name</th><th style="padding:9px;text-align:left">Price ₹</th><th style="padding:9px;text-align:left">Unit</th><th style="padding:9px;text-align:left">Approval</th></tr></thead><tbody>';
     const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">Source item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">File price</th><th style="padding:9px;text-align:left">Page / Row</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
+    fullScreenButton.style.display = result.rows.length ? "inline-block" : "none";
     preview.innerHTML = result.rows.length
       ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted file rows are split below. A row appears in Matched only when one unique website item name matches in the same category. Every other row is listed separately for manual review. No price is changed until you approve.</p>' +
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
