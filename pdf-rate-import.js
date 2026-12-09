@@ -312,7 +312,7 @@ async function readRateFile(formatIndex) {
     }).join("");
     const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">Source item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">File price</th><th style="padding:9px;text-align:left">Page / Row</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
     preview.innerHTML = result.rows.length
-      ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted PDF rows are split below. A row appears in Matched only when one unique website item name matches in the same category. Every other row is listed separately for manual review. No price is changed until you approve.</p>' +
+      ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted file rows are split below. A row appears in Matched only when one unique website item name matches in the same category. Every other row is listed separately for manual review. No price is changed until you approve.</p>' +
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
         (matchedRows.length ? tableHead + renderRows(matchedRows) + '</tbody></table>' : '<p>No unique name matches found.</p>') +
         '<h3 style="color:#9a5b00;margin:16px 0 6px">Not matched / needs review (' + unmatchedRows.length + ')</h3>' +
