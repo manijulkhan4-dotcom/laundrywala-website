@@ -893,15 +893,24 @@ function drawAdmin(){
  }).join("")||"<p>No items found. Upload a PDF or add a new item to start your catalogue.</p>";
 }
 async function deleteAllCatalogItems(){
- if(!auth.currentUser||auth.currentUser.email!==OWNER){status.textContent="Only the authorised owner can delete the catalogue.";return;}
- if(!confirm("WARNING: This will permanently delete ALL website items and categories. Continue?"))return;
- if(prompt('To confirm permanent deletion, type DELETE')!=="DELETE"){status.textContent="Delete cancelled. Nothing was changed.";return;}
- const button=document.getElementById("owner-delete-all");button.disabled=true;button.textContent="Deleting…";
- try{await setDoc(catalogRef,{items:[],updatedAt:new Date().toISOString()});catalogItems=[];publishItems([]);document.getElementById("owner-filter").value="";document.getElementById("owner-category-filter").value="";drawAdmin();status.textContent="All items and categories have been deleted from the live catalogue. You can now upload a new PDF.";}
- catch(err){status.textContent="Delete failed: "+(err.code||err.message||"Check Firestore permissions.");console.error("Delete all catalogue failed:",err);}
- finally{button.disabled=false;button.textContent="Delete All Items & Categories";}
+ const button=document.getElementById("owner-delete-all");
+ if(!auth.currentUser||auth.currentUser.email!==OWNER){status.textContent="Delete blocked: please sign in with the authorised owner account.";return;}
+ if(!confirm("Delete ALL items and categories from the live website? This cannot be undone.")){status.textContent="Delete cancelled. Nothing was changed.";return;}
+ button.disabled=true;button.textContent="Deleting…";status.textContent="Deleting the complete catalogue…";
+ try{
+  await setDoc(catalogRef,{items:[],updatedAt:new Date().toISOString()});
+  catalogItems=[];publishItems([]);
+  document.getElementById("owner-filter").value="";
+  document.getElementById("owner-category-filter").value="";
+  drawAdmin();
+  status.textContent="SUCCESS: All items and categories are deleted. You can now upload your new PDF.";
+ }catch(err){
+  status.textContent="DELETE FAILED: "+(err.code||err.message||"Check Firestore permissions.");
+  console.error("Delete all catalogue failed:",err);
+ }finally{button.disabled=false;button.textContent="Delete All Items & Categories";}
 }
-document.getElementById("owner-delete-all").addEventListener("click",deleteAllCatalogItems);
+const deleteAllButton=document.getElementById("owner-delete-all");
+if(deleteAllButton){deleteAllButton.addEventListener("click",deleteAllCatalogItems);deleteAllButton.addEventListener("click",()=>{status.textContent="Delete request received. Please confirm the browser message.";});}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("owner-filter").addEventListener("input",drawAdmin);
 document.getElementById("owner-category-filter").addEventListener("change",drawAdmin);
