@@ -61,7 +61,6 @@ async function extractPdfLines(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
   const allLines = [];
-  let ocrEngine = null;
   for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
     const page = await pdf.getPage(pageNo);
     const content = await page.getTextContent();
@@ -80,17 +79,16 @@ async function extractPdfLines(file) {
     // Run OCR only when PDF.js extracts no selectable text from this page.
     if (!lines.length) {
       setStatus("Running OCR on PDF page " + pageNo + " of " + pdf.numPages + "… please wait.");
-      if (!ocrEngine) {
-        const Tesseract = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
-        ocrEngine = await Tesseract.createWorker("eng");
-      }
+      const Tesseract = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+      const recognize = Tesseract.recognize || (Tesseract.default && Tesseract.default.recognize);
+      if (typeof recognize !== "function") throw new Error("PDF OCR module could not be loaded. Please try a text-based PDF.");
       const viewport = page.getViewport({ scale: 2 });
       const canvas = document.createElement("canvas");
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       const context = canvas.getContext("2d", { willReadFrequently: true });
       await page.render({ canvasContext: context, viewport }).promise;
-      const result = await ocrEngine.recognize(canvas);
+      const result = await recognize(canvas, "eng");
       const ocrLines = String(result.data.text || "").split(/\r?\n/)
         .map(text => ({ page: pageNo, text: text.trim(), ocr: true, confidence: Number(result.data.confidence || 0) }))
         .filter(x => x.text);
@@ -98,7 +96,6 @@ async function extractPdfLines(file) {
     }
     allLines.push(...lines);
   }
-  if (ocrEngine) await ocrEngine.terminate();
 
   // This particular Laundrywala PDF stores its actual product categories in
   // pages 8–14, in the same row order/count as the priced rows on pages 1–7.
@@ -221,8 +218,8 @@ function parseRateChanges(lines, catalog) {
         "SOFA CLEANING": ["Sofa Cleaning"],
         "PREMIUM": ["Premium"],
         "STARCH": ["Starch"],
-        "STEAM IRON": ["Steam Iron", "Steam Ironing"],
-        "DRYCLEAN WITH STARCH": ["Dryclean With Starch", "Dry Clean With Starch"],
+        "STEAM IRON": ["Ironing"],
+        "DRYCLEAN WITH STARCH": ["Starch"],
         "CARPET CLEANING": ["Carpet Cleaning"],
         "CURTAIN CLEANING": ["Curtain Cleaning"]
       };
