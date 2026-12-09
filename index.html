@@ -32,6 +32,95 @@
 .scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
 .card.scroll-reveal:nth-child(3n+2){transition-delay:.10s}.card.scroll-reveal:nth-child(3n){transition-delay:.2s}
 @media(prefers-reduced-motion:reduce){#namaste-welcome,.scroll-reveal{transition:none}.namaste-arms,.namaste-spark{animation:none!important}.scroll-reveal{opacity:1;transform:none}}
+
+/* Laundrywala premium refresh 2026 */
+:root{--navy:#071f3b;--blue:#124d7d;--gold:#f6bd24;--ink:#142b43;--muted:#64788d;--paper:#f4f7fb;--line:#e1e8f0}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.7}
+.wrap{width:min(1160px,92%)}
+header{background:rgba(7,31,59,.97);box-shadow:0 8px 28px #061b3328;backdrop-filter:blur(14px)}
+.nav{min-height:82px}
+.brand{letter-spacing:1.7px;font-size:15px}
+.mark{width:54px;height:54px}
+nav{gap:clamp(12px,2vw,25px);font-size:13px;font-weight:700}
+nav a{opacity:.88;transition:color .2s,opacity .2s}
+nav a:hover{color:var(--gold);opacity:1}
+.btn,.darkbtn,.owner-top,.cart-top{transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover,.darkbtn:hover,.owner-top:hover,.cart-top:hover{transform:translateY(-2px);box-shadow:0 8px 20px #00172b25}
+.btn{box-shadow:0 7px 18px #f8bd2030}
+.hero{padding:clamp(64px,8vw,104px) 0;background:radial-gradient(ellipse at 78% 28%,#24699b 0,transparent 34%),linear-gradient(125deg,#061a32 0%,#0b3156 58%,#124d7d 100%);position:relative;isolation:isolate}
+.hero:after{content:"";position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.9}
+.hero-grid{gap:clamp(28px,5vw,64px)}
+.hero h1{letter-spacing:-2px;font-weight:850}
+.hero p{line-height:1.8;color:#e3edf6}
+.eyebrow{letter-spacing:2.5px}
+section{padding:clamp(52px,6vw,78px) 0}
+.head{margin-bottom:36px}
+.head h2{font-size:clamp(27px,4vw,38px);letter-spacing:-.8px;line-height:1.2;margin:10px 0}
+.head p{max-width:580px;margin:12px auto 0}
+.grid{gap:20px}
+.card,.price{border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 34px #0b31500b}
+.card{padding:26px;position:relative;overflow:hidden;transition:transform .22s,box-shadow .22s,border-color .22s}
+.card:before{content:"";position:absolute;left:0;top:0;width:4px;height:100%;background:var(--gold);opacity:.9}
+.card:hover{transform:translateY(-5px);box-shadow:0 18px 38px #0b315018;border-color:#f0d58b}
+.card h3{font-size:19px;letter-spacing:-.2px}
+.card p{line-height:1.75;margin-bottom:0}
+.offer{border-radius:26px;padding:clamp(25px,4vw,42px);background:linear-gradient(115deg,#f8c62e,#f5b51a);box-shadow:0 16px 34px #b783191c}
+.offer h2{letter-spacing:-1px;line-height:1.12}
+.offer p{color:#624a10}
+.darkbtn{display:inline-block}
+.price{padding:clamp(20px,3vw,32px)}
+.price-row{padding:14px 12px;border-color:#edf1f5}
+.price-row b{white-space:nowrap}
+#prices .price{max-width:900px;margin:auto}
+#public-price-list .price-row:nth-child(odd){background:#f8fafc}
+#service-search{box-shadow:0 5px 18px #082b5009;outline:none}
+#service-search:focus{border-color:var(--blue)!important;box-shadow:0 0 0 4px #104b7d16}
+#catalog>*,#catalog .card{border-radius:16px}
+.order-layout{gap:28px}
+.cart-panel{border:1px solid #dce5ef;box-shadow:0 16px 38px #082b5014}
+.cart-panel .price{box-shadow:none;background:#fbfcfe}
+.contact{background:linear-gradient(180deg,#eaf1f8,#f4f7fb)}
+.contact .card{min-height:100%}
+.foot{background:#061a32;border-top:4px solid var(--gold);padding:32px 0}
+.wa{box-shadow:0 10px 28px #087b3d45;border:2px solid #ffffff70}
+#namaste-welcome{background:radial-gradient(circle at 50% 35%,#174e79,#061a32 72%)}
+.namaste-card{border-color:#f8bd2055;box-shadow:0 24px 70px #00172b80}
+@media(max-width:900px){
+ .nav{flex-wrap:wrap;padding:10px 0;gap:8px}
+ .nav>.brand{flex:1;min-width:180px}
+ nav{display:flex;order:3;width:100%;overflow-x:auto;white-space:nowrap;padding:8px 2px 10px;gap:22px;scrollbar-width:none}
+ nav::-webkit-scrollbar{display:none}
+ .header-actions{margin-left:auto}
+}
+@media(max-width:700px){
+ .nav{min-height:auto}
+ .brand{font-size:13px;letter-spacing:1px}
+ .mark{width:44px;height:44px}
+ nav{font-size:12px}
+ .header-actions{gap:6px}
+ .owner-top{font-size:11px;padding:8px 10px}
+ .cart-top{font-size:11px;padding:8px 9px}
+ .header-actions .btn{font-size:11px;padding:8px 10px}
+ .hero{padding:58px 0 66px}
+ .hero h1{letter-spacing:-1.2px}
+ .hero p{font-size:16px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card{padding:21px}
+ .offer{padding:26px}
+ .offer h2{font-size:30px}
+ .wa{right:12px;bottom:12px;padding:12px 16px;font-size:13px}
+}
+@media(max-width:460px){
+ .grid{grid-template-columns:1fr}
+ .hero h1{font-size:42px}
+ .header-actions .btn{display:none}
+ .owner-top{font-size:10px;padding:8px}
+ .cart-top{font-size:10px;padding:8px}
+ .brand small{font-size:8px;letter-spacing:.6px}
+ .price-row{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.card,.btn,.darkbtn,.owner-top,.cart-top{transition:none}.card:hover,.btn:hover,.darkbtn:hover{transform:none}}
+
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
