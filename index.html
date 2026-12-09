@@ -780,6 +780,7 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
    <button id="owner-add" type="button">Add item</button>
   </div>
   <h3>Manage items by category</h3>
+  <div style="margin:12px 0 16px;padding:14px;border:1px solid #f0c4c4;border-radius:12px;background:#fff7f7"><strong style="display:block;color:#9a2730;margin-bottom:5px">Danger zone</strong><p style="margin:0 0 10px;color:#5b6470;font-size:13px">Permanently remove every item and category from the live price list.</p><button id="owner-delete-all" type="button" style="background:#9a2730;color:#fff">Delete All Items &amp; Categories</button></div>
   <select id="owner-category-filter" style="width:100%;padding:11px;border:1px solid #ccd7e2;border-radius:8px;margin-bottom:10px"><option value="">All categories</option></select>
   <input id="owner-filter" placeholder="Search item or category..." style="margin-bottom:12px">
   <div id="owner-items"></div>
@@ -853,7 +854,7 @@ if(Array.isArray(catalogItems))renderPublicPrices(catalogItems);
 window.addEventListener("lw-catalog-updated",e=>renderPublicPrices(e.detail));
 
 async function loadPublicCatalog(){
- try{const snap=await getDoc(catalogRef);if(snap.exists()&&Array.isArray(snap.data().items)&&snap.data().items.length){const items=fromFirestoreItems(snap.data().items);if(items)publishItems(items);}}
+ try{const snap=await getDoc(catalogRef);if(snap.exists()&&Array.isArray(snap.data().items)){const items=fromFirestoreItems(snap.data().items);if(items)publishItems(items);}}
  catch(e){console.warn("Could not load online catalog:",e);}
 }
 loadPublicCatalog();
@@ -864,10 +865,9 @@ onAuthStateChanged(auth,async user=>{
   login.hidden=true;tools.hidden=false;
   try{
    const snap=await getDoc(catalogRef);
-   if(snap.exists()&&Array.isArray(snap.data().items)&&snap.data().items.length){catalogItems=fromFirestoreItems(snap.data().items);publishItems(catalogItems);}
+   if(snap.exists()&&Array.isArray(snap.data().items)){catalogItems=fromFirestoreItems(snap.data().items)||[];publishItems(catalogItems);}
    else if(Array.isArray(window.LW_PRODUCTS)&&window.LW_PRODUCTS.length){catalogItems=window.LW_PRODUCTS.map(p=>p.slice());await setDoc(catalogRef,{items:toFirestoreItems(catalogItems),updatedAt:new Date().toISOString()});publishItems(catalogItems);}
-   else if(Array.isArray(catalogItems)&&catalogItems.length){await setDoc(catalogRef,{items:toFirestoreItems(catalogItems),updatedAt:new Date().toISOString()});}
-   else{status.textContent="No catalog items found. Please contact support before editing.";return;}
+   else{catalogItems=Array.isArray(catalogItems)?catalogItems:[];await setDoc(catalogRef,{items:toFirestoreItems(catalogItems),updatedAt:new Date().toISOString()});publishItems(catalogItems);}
    status.textContent="Signed in as owner. Changes save to the live website.";
    drawAdmin();
   }catch(e){status.textContent="Catalog error: "+(e.code||"unknown")+" — "+(e.message||"Please check Firebase Firestore settings.");console.error("Laundrywala catalog error:",e);}
@@ -890,8 +890,18 @@ function drawAdmin(){
   return '<section style="border:1px solid #dce5ef;border-radius:12px;padding:12px;margin:12px 0;background:#f8fafc"><h4 style="margin:0 0 10px;color:#082b50;display:flex;justify-content:space-between;gap:8px"><span>'+esc(cat)+'</span><small>'+rows.length+' items</small></h4>'+rows.map(({p,i})=>
    '<div class="owner-row" data-row="'+i+'"><input data-field="cat" value="'+esc(p[0])+'" aria-label="Category"><input data-field="name" value="'+esc(p[1])+'" aria-label="Item name"><input data-field="price" type="number" min="0" step="0.01" value="'+Number(p[2])+'" aria-label="Price"><select data-field="unit" style="padding:10px;border:1px solid #ccd7e2;border-radius:8px"><option '+(p[3]==="piece"?"selected":"")+'>piece</option><option '+(p[3]==="kg"?"selected":"")+'>kg</option><option '+(p[3]==="pair"?"selected":"")+'>pair</option><option '+(p[3]==="service"?"selected":"")+'>service</option></select><button data-save="'+i+'" type="button">Save</button><button data-delete="'+i+'" type="button" style="background:#9a2730">Delete</button></div>'
   ).join("")+'</section>';
- }).join("")||"<p>No items found in this category.</p>";
+ }).join("")||"<p>No items found. Upload a PDF or add a new item to start your catalogue.</p>";
 }
+async function deleteAllCatalogItems(){
+ if(!auth.currentUser||auth.currentUser.email!==OWNER){status.textContent="Only the authorised owner can delete the catalogue.";return;}
+ if(!confirm("WARNING: This will permanently delete ALL website items and categories. Continue?"))return;
+ if(prompt('To confirm permanent deletion, type DELETE')!=="DELETE"){status.textContent="Delete cancelled. Nothing was changed.";return;}
+ const button=document.getElementById("owner-delete-all");button.disabled=true;button.textContent="Deleting…";
+ try{await setDoc(catalogRef,{items:[],updatedAt:new Date().toISOString()});catalogItems=[];publishItems([]);document.getElementById("owner-filter").value="";document.getElementById("owner-category-filter").value="";drawAdmin();status.textContent="All items and categories have been deleted from the live catalogue. You can now upload a new PDF.";}
+ catch(err){status.textContent="Delete failed: "+(err.code||err.message||"Check Firestore permissions.");console.error("Delete all catalogue failed:",err);}
+ finally{button.disabled=false;button.textContent="Delete All Items & Categories";}
+}
+document.getElementById("owner-delete-all").addEventListener("click",deleteAllCatalogItems);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("owner-filter").addEventListener("input",drawAdmin);
 document.getElementById("owner-category-filter").addEventListener("change",drawAdmin);
