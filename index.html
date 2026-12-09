@@ -910,7 +910,7 @@ async function deleteAllCatalogItems(){
  }finally{button.disabled=false;button.textContent="Delete All Items & Categories";}
 }
 const deleteAllButton=document.getElementById("owner-delete-all");
-if(deleteAllButton){deleteAllButton.addEventListener("click",deleteAllCatalogItems);deleteAllButton.addEventListener("click",()=>{status.textContent="Delete request received. Please confirm the browser message.";});}
+if(deleteAllButton){deleteAllButton.addEventListener("click",deleteAllCatalogItems);}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("owner-filter").addEventListener("input",drawAdmin);
 document.getElementById("owner-category-filter").addEventListener("change",drawAdmin);
