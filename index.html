@@ -848,8 +848,6 @@ function buildRateCard(items,autoPrint){
  win.document.close();
  if(autoPrint)win.addEventListener("load",function(){win.setTimeout(function(){win.focus();win.print();},350);});
 }
- win.document.close();
-}
 if(Array.isArray(catalogItems))renderPublicPrices(catalogItems);
 window.addEventListener("lw-catalog-updated",e=>renderPublicPrices(e.detail));
 
