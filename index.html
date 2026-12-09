@@ -243,6 +243,123 @@ main>section:not(.hero)>.wrap{position:relative;z-index:1}
 @keyframes lw-fabric-right{0%{transform:translate3d(0,28px,0) rotate(17deg) scale(.72);opacity:0}18%{opacity:.32}48%{transform:translate3d(-25vw,-8px,0) rotate(-8deg) scale(1);opacity:.27}78%{opacity:.2}100%{transform:translate3d(-60vw,-35px,0) rotate(-20deg) scale(.88);opacity:0}}
 @media(max-width:700px){.lw-scroll-garment.g1{width:74px}.lw-scroll-garment.g2{width:62px}.lw-scroll-garment.g3{width:68px}.lw-scroll-garment.g4{width:58px}}
 @media(prefers-reduced-motion:reduce){.lw-scroll-garments{display:none!important}}
+
+/* Laundrywala smart premium redesign — refined layout, depth and motion */
+:root{--navy:#071b34;--blue:#14517e;--gold:#f4bd27;--ink:#14283d;--muted:#66788b;--paper:#f6f8fb;--line:#e4eaf1}
+html{scroll-behavior:smooth;scroll-padding-top:112px}
+body{background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.05px}
+.wrap{width:min(1200px,92%)}
+header{background:rgba(5,25,48,.96);border-bottom:1px solid #ffffff18;box-shadow:0 9px 30px #04172a28}
+.nav{min-height:84px}
+.brand{gap:13px;font-size:15px;letter-spacing:1.6px}
+.brand small{font-size:9px;letter-spacing:1.15px;color:#d6e4f1}
+.mark{width:56px;height:56px}
+nav a{position:relative;padding:9px 0}
+nav a:after{content:"";position:absolute;left:0;right:100%;bottom:1px;height:2px;background:var(--gold);transition:right .22s}
+nav a:hover:after{right:0}
+.header-actions{gap:9px}
+.owner-top,.cart-top{border-radius:13px}
+.btn,.darkbtn{border-radius:13px;padding:13px 21px;font-weight:800;letter-spacing:.1px}
+.btn{background:linear-gradient(135deg,#ffdc70,#f2b51b);box-shadow:0 8px 22px #f4bd2738}
+.darkbtn{background:linear-gradient(135deg,#123f68,#071f3b);box-shadow:0 8px 22px #071f3b20}
+.hero{min-height:590px;padding:clamp(70px,8vw,112px) 0;background:radial-gradient(ellipse at 78% 20%,#2a6d9d88 0,transparent 34%),radial-gradient(ellipse at 5% 95%,#f4bd2718 0,transparent 38%),linear-gradient(125deg,#05182e 0%,#082b50 58%,#155783 100%)}
+.hero-grid{gap:clamp(30px,6vw,76px)}
+.hero h1{font-size:clamp(46px,6.4vw,76px);line-height:1.02;letter-spacing:-2.8px;margin:17px 0 19px}
+.hero p{max-width:560px;font-size:17px;line-height:1.85;color:#e2edf6}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #f4bd2755;border-radius:999px;background:#ffffff0b;font-size:10px;letter-spacing:2px}
+.laundry-scene{width:min(450px,100%);filter:drop-shadow(0 25px 35px #00132670);animation:scene-float 5.5s ease-in-out infinite}
+.scene-caption{bottom:2%;background:#061b34a8;border-color:#ffffff28;letter-spacing:2.4px}
+section{padding:clamp(58px,7vw,88px) 0}
+section#services,section#prices,section#order{background:transparent}
+section#services .head,section#prices .head,section#order .head,section#contact .head{margin-bottom:42px}
+.head h2{font-size:clamp(29px,3.6vw,42px);letter-spacing:-1.2px;line-height:1.13;margin:11px 0}
+.head .eyebrow{font-size:10px;letter-spacing:2.8px}
+.head p{font-size:15px;line-height:1.8}
+.grid{gap:20px}
+#services .card{min-height:188px;padding:29px 25px 25px 28px;border-radius:20px;background:linear-gradient(145deg,#fff,#fbfcfe);box-shadow:0 9px 30px #0b31500b}
+#services .card:before{width:4px;background:linear-gradient(180deg,#f6d36b,#e9a900)}
+#services .card:after{position:absolute;right:20px;top:18px;font-size:27px;opacity:.16;filter:grayscale(.2)}
+#services .card:nth-child(1):after{content:"✧"}
+#services .card:nth-child(2):after{content:"◌"}
+#services .card:nth-child(3):after{content:"♨"}
+#services .card:nth-child(4):after{content:"✦"}
+#services .card:nth-child(5):after{content:"⌂"}
+#services .card:nth-child(6):after{content:"❋"}
+#services .card h3{font-size:19px;margin-bottom:11px}
+#services .card p{font-size:14px;color:#65778a}
+#services .card:hover{transform:translateY(-6px);box-shadow:0 18px 38px #0b315018;border-color:#ead49b}
+section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
+.offer{position:relative;overflow:hidden;border-radius:26px;padding:clamp(28px,4vw,48px);background:linear-gradient(112deg,#ffdb72 0%,#f5bd2c 55%,#f1ad13 100%);box-shadow:0 18px 42px #9e731a20}
+.offer:after{content:"✦";position:absolute;right:30%;top:-50px;font-size:190px;line-height:1;color:#ffffff25;pointer-events:none}
+.offer h2{font-size:clamp(30px,4vw,43px);letter-spacing:-1.4px}
+.offer p{font-size:15px;color:#5c4817}
+.offer .darkbtn{position:relative;z-index:1;background:#082b50;color:white}
+#prices .price{max-width:940px;margin:auto;border:1px solid #e0e8f1;border-radius:24px;padding:clamp(20px,4vw,38px);background:#fff;box-shadow:0 18px 48px #0a2c4c0d}
+#public-price-list .price-row{padding:15px 14px;border-bottom:1px solid #edf1f5;font-size:15px}
+#public-price-list .price-row:nth-child(odd){background:#f7f9fc}
+#public-price-list .price-row b{color:#0d4774;font-size:16px}
+#prices .price .btn,#prices .price .darkbtn{margin-top:5px}
+#order{background:linear-gradient(180deg,#f1f5f9 0%,#f8fafc 100%)}
+#order .order-layout{grid-template-columns:minmax(0,1.7fr) minmax(300px,.82fr);gap:25px}
+#service-search{height:54px;border:1px solid #d9e2ec!important;border-radius:15px!important;padding:0 18px!important;background:#fff;box-shadow:0 8px 24px #0b31500b!important}
+#catalog{gap:14px!important}
+#catalog>div,#catalog article,#catalog .card{border-radius:17px!important}
+#order .cart-panel{border-radius:22px;background:#fff;border:1px solid #dfe7ef;box-shadow:0 18px 42px #0b315012;padding:22px}
+#order .cart-panel>.price{border:0;background:#f8fafc;padding:18px;border-radius:16px}
+#order .cart-panel h2{font-size:24px;letter-spacing:-.5px}
+#about{background:linear-gradient(120deg,#eaf1f8,#f6f8fb)!important}
+#about .head{max-width:790px}
+#about .head h2{font-size:clamp(30px,4vw,44px)}
+#contact{background:linear-gradient(180deg,#eef3f8,#e7eef6)}
+#contact .card{padding:30px;border-radius:21px;box-shadow:0 13px 36px #0b31500c}
+#contact .card h3{font-size:20px}
+#contact .card p{font-size:14px;line-height:1.8}
+.foot{background:#05182e;border-top:4px solid var(--gold);padding:36px 0}
+.wa{border-radius:14px;padding:13px 18px;box-shadow:0 10px 28px #087b3d38}
+#lw-sticky-order{border-radius:14px;background:linear-gradient(135deg,#ffdc70,#f2b51b);box-shadow:0 12px 30px #00172b35}
+.scroll-reveal{transform:translateY(22px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1)}
+/* Fabric movement: soft, editorial and subtle instead of large floating icons */
+.lw-scroll-garments{opacity:1!important;overflow:hidden}
+.lw-scroll-garment{width:clamp(58px,7vw,88px)!important;filter:drop-shadow(0 9px 9px #082b5010);opacity:0!important}
+.lw-scroll-garment.g1{left:2%!important;top:13%!important}
+.lw-scroll-garment.g2{display:none}
+.lw-scroll-garment.g3{right:2%!important;top:auto!important;bottom:12%!important}
+.lw-scroll-garment.g4{display:none}
+.lw-scroll-garments.is-moving .g1{animation:lw-soft-cloth 3.8s ease-in-out both!important}
+.lw-scroll-garments.is-moving .g3{animation:lw-soft-cloth-reverse 4.2s .25s ease-in-out both!important}
+@keyframes lw-soft-cloth{0%{transform:translate3d(-18px,18px,0) rotate(-13deg) scale(.88);opacity:0}22%{opacity:.16}55%{transform:translate3d(12px,-5px,0) rotate(3deg) scale(1);opacity:.13}100%{transform:translate3d(25px,-14px,0) rotate(7deg) scale(.96);opacity:0}}
+@keyframes lw-soft-cloth-reverse{0%{transform:translate3d(18px,-14px,0) rotate(12deg) scale(.9);opacity:0}22%{opacity:.15}58%{transform:translate3d(-10px,6px,0) rotate(-3deg) scale(1);opacity:.12}100%{transform:translate3d(-24px,14px,0) rotate(-7deg) scale(.96);opacity:0}}
+@media(max-width:900px){#order .order-layout{grid-template-columns:1fr}.nav{gap:8px}}
+@media(max-width:700px){
+ .hero{min-height:auto;padding:64px 0 72px}
+ .hero h1{font-size:clamp(42px,11vw,58px);letter-spacing:-1.8px}
+ .hero p{font-size:15px}
+ .laundry-scene{width:min(330px,88%)}
+ section{padding:56px 0}
+ #services .card{min-height:160px;padding:22px 18px}
+ #services .card h3{font-size:17px}
+ #services .card p{font-size:13px}
+ .offer{border-radius:21px}
+ #order .cart-panel{padding:15px}
+ #contact .card{padding:23px}
+ .lw-scroll-garment{width:48px!important}
+ .lw-scroll-garment.g1{left:0!important;top:6%!important}
+ .lw-scroll-garment.g3{right:0!important;bottom:5%!important}
+}
+@media(max-width:460px){
+ .grid{grid-template-columns:1fr}
+ .hero h1{font-size:43px}
+ .header-actions .btn{display:none}
+ .brand{font-size:12px}
+ .mark{width:42px;height:42px}
+ .head h2{font-size:29px}
+ #services .card{min-height:unset}
+ .wa{right:10px;bottom:74px;font-size:12px;padding:11px 13px}
+}
+@media(prefers-reduced-motion:reduce){
+ .laundry-scene,.lw-scroll-garment,.scroll-reveal{animation:none!important;transition:none!important}
+ .lw-scroll-garment{display:none!important}
+}
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
