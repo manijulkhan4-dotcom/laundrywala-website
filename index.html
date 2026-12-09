@@ -203,6 +203,27 @@ html{scroll-padding-top:100px}
 @media(max-width:700px){.lw-scroll-guide{margin-top:23px;padding:12px 15px;gap:13px}.lw-scroll-guide strong{font-size:10px;letter-spacing:1.55px}.lw-scroll-guide small{font-size:10px}.lw-scroll-icon{width:35px;height:35px}}
 @media(prefers-reduced-motion:reduce){.lw-scroll-guide,.lw-scroll-guide:before,.lw-scroll-icon,.lw-scroll-icon:after{animation:none!important}}
 
+
+/* Friendly animated scroll coach */
+.lw-scroll-coach{display:flex;align-items:center;gap:8px;width:min(410px,100%);margin:22px 0 0;position:relative;isolation:isolate}
+.lw-coach-cartoon{width:142px;height:150px;flex:0 0 142px;overflow:visible;filter:drop-shadow(0 9px 10px #00172b55);animation:lw-coach-bob 2.5s ease-in-out infinite}
+.lw-coach-character{transform-box:fill-box;transform-origin:50% 100%;animation:lw-coach-wave 2.5s ease-in-out infinite}
+.lw-coach-down-arrow{animation:lw-coach-point 1s ease-in-out infinite}
+.lw-coach-speech{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 17px 12px 19px;border-radius:19px 19px 19px 5px;background:#fff;color:#082b50;box-shadow:0 9px 25px #00172b35;border:2px solid #f6bd24;min-width:185px;animation:lw-coach-bubble 2.5s ease-in-out infinite}
+.lw-coach-speech:before{content:"";position:absolute;left:-10px;top:45%;width:16px;height:16px;background:#fff;border-left:2px solid #f6bd24;border-bottom:2px solid #f6bd24;transform:rotate(45deg)}
+.lw-coach-speech strong{font-family:"Noto Sans Bengali","Hind Siliguri","Segoe UI",sans-serif;font-size:24px;line-height:1.25;font-weight:900;color:#082b50;white-space:nowrap}
+.lw-coach-speech small{font-family:"Noto Sans Bengali","Hind Siliguri","Segoe UI",sans-serif;font-size:11px;color:#53677b;white-space:nowrap}
+.lw-coach-english{margin-top:3px;padding:4px 9px;border-radius:20px;background:#082b50;color:#ffcf4d;font-size:9px;font-weight:900;letter-spacing:1.8px}
+.lw-coach-spark{position:absolute;right:12px;top:5px;color:#e8a900;font-size:15px;animation:lw-coach-sparkle 1.1s ease-in-out infinite alternate}
+@keyframes lw-coach-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes lw-coach-wave{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes lw-coach-point{0%,100%{transform:translateY(-2px);opacity:.7}50%{transform:translateY(5px);opacity:1}}
+@keyframes lw-coach-bubble{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-4px) rotate(.5deg)}}
+@keyframes lw-coach-sparkle{from{transform:scale(.7) rotate(0);opacity:.5}to{transform:scale(1.2) rotate(25deg);opacity:1}}
+@media(max-width:700px){.lw-scroll-coach{gap:3px;margin-top:18px;width:100%}.lw-coach-cartoon{width:118px;height:132px;flex-basis:118px}.lw-coach-speech{padding:11px 13px 10px 16px;min-width:0}.lw-coach-speech strong{font-size:21px}.lw-coach-speech small{font-size:10px}.lw-coach-english{font-size:8px;letter-spacing:1.4px}}
+@media(max-width:370px){.lw-coach-cartoon{width:100px;height:120px;flex-basis:100px}.lw-coach-speech strong{font-size:19px}.lw-coach-speech small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.lw-coach-cartoon,.lw-coach-character,.lw-coach-down-arrow,.lw-coach-speech,.lw-coach-spark{animation:none!important}}
+
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
@@ -228,9 +249,29 @@ html{scroll-padding-top:100px}
 </div>
 <header><div class="wrap nav"><a class="brand" href="#home"><img class="mark" src="logo.svg" alt="Laundrywala logo"><span>LAUNDRYWALA<small>LAUNDRY • DRY CLEANING • FABRIC CARE</small></span></a><nav><a href="#services">Services</a><a href="#prices">Price Menu</a><a href="#order">Order Cart</a><a href="#about">About</a><a href="#contact">Contact</a></nav><div class="header-actions"><a class="owner-top" href="#owner-panel" id="owner-top-link">Owner Login</a><a class="cart-top" href="#order" id="cart-top-link" aria-label="Open cart">🛒 <span id="cart-top-count">0 Cart</span></a><a class="btn" href="#prices">View Prices</a></div></div></header>
 <main><section class="hero" id="home"><div class="wrap hero-grid"><div><div class="eyebrow">QUALITY CARE FOR EVERY FABRIC</div><h1>Fresh clothes.<br><span class="gold">Fresh confidence.</span></h1><p>Your neighbourhood destination for laundry, dry cleaning and fabric care in Hinjawadi, Pune. Thoughtful care for everyday wear and special garments.</p><a class="btn" href="https://wa.me/919370744947?text=Hello%20Laundrywala%2C%20I%20would%20like%20to%20place%20an%20order.">Order on WhatsApp →</a>
-<div class="lw-scroll-guide" id="lw-scroll-guide" aria-label="Scroll down to explore services and order">
- <span class="lw-scroll-icon" aria-hidden="true">↓</span>
- <span><strong>SCROLL DOWN TO EXPLORE</strong><small>Services · Price List · Build Your Order</small></span>
+<div class="lw-scroll-coach" id="lw-scroll-guide" aria-label="A friendly cartoon character asks you to scroll down">
+ <svg class="lw-coach-cartoon" viewBox="0 0 170 180" role="img" aria-label="Cute laundry basket cartoon pointing down">
+  <ellipse cx="80" cy="164" rx="47" ry="8" fill="#00172b" opacity=".28"/>
+  <g class="lw-coach-character">
+   <path d="M38 79 Q18 82 15 105 Q13 116 27 115 L47 104" fill="#f6bd24" stroke="#fff0bf" stroke-width="4" stroke-linecap="round"/>
+   <path d="M118 80 Q145 76 149 99" fill="none" stroke="#f6bd24" stroke-width="12" stroke-linecap="round"/>
+   <path d="M145 98 L153 119 L161 137" fill="none" stroke="#f6bd24" stroke-width="10" stroke-linecap="round"/>
+   <path d="M153 119 L141 126 M153 119 L164 120" fill="none" stroke="#fff0bf" stroke-width="5" stroke-linecap="round"/>
+   <path d="M50 139 L45 154 M104 139 L111 154" stroke="#fff0bf" stroke-width="9" stroke-linecap="round"/>
+   <path d="M31 70 Q32 53 49 51 L107 51 Q124 53 127 70 L119 135 Q80 150 39 135 Z" fill="#f6bd24" stroke="#fff4d2" stroke-width="4"/>
+   <path d="M38 77 Q80 88 120 77" fill="none" stroke="#d99100" stroke-width="4"/>
+   <path d="M48 94 Q57 86 66 94 M91 94 Q100 86 109 94" fill="none" stroke="#082b50" stroke-width="5" stroke-linecap="round"/>
+   <ellipse cx="59" cy="103" rx="4" ry="6" fill="#082b50"/><ellipse cx="99" cy="103" rx="4" ry="6" fill="#082b50"/>
+   <path d="M70 115 Q80 125 90 115" fill="none" stroke="#082b50" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="45" cy="111" r="6" fill="#ff8e83" opacity=".85"/><circle cx="113" cy="111" r="6" fill="#ff8e83" opacity=".85"/>
+   <path d="M44 65 Q80 58 114 65" fill="none" stroke="#fff0bf" stroke-width="3" stroke-linecap="round"/>
+   <path d="M67 48 Q60 34 72 25 Q84 16 95 27 Q105 38 95 50" fill="#fff" stroke="#dceeff" stroke-width="3"/>
+   <path d="M73 39 Q82 31 91 39" fill="none" stroke="#f6bd24" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path class="lw-coach-down-arrow" d="M153 145 L153 166 M145 158 L153 167 L161 158" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 35 L10 29 M131 24 L139 16 M20 143 L11 149" stroke="#f6bd24" stroke-width="4" stroke-linecap="round"/>
+ </svg>
+ <div class="lw-coach-speech"><span class="lw-coach-spark">✦</span><strong>নিচে যাও!</strong><small>আরও সার্ভিস ও দাম দেখতে</small><span class="lw-coach-english">SCROLL DOWN</span></div>
 </div></div><div class="laundry-scene" role="img" aria-label="Animated clothes gently swaying on a washing line">
 <svg viewBox="0 0 420 330" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <circle cx="210" cy="158" r="130" fill="#ffffff" opacity=".08"/>
