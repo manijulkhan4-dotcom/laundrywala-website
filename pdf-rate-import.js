@@ -300,10 +300,14 @@ function parseRateChanges(lines, catalog) {
     }
     const validPrice=Number.isFinite(Number(price))&&Number(price)>0&&Number(price)<=100000;
     const category=categoryForSource(sourceCategory,line.catalogCategoryHint),itemNorm=normalize(itemName);
-    const candidates=category&&itemName?names.filter(x=>x.category===normalize(category)&&x.name===itemNorm):[];
+    const categoryCandidates=category&&itemName?names.filter(x=>x.category===normalize(category)&&x.name===itemNorm):[];
+    const nameCandidates=itemName?names.filter(x=>x.name===itemNorm):[];
+    // Match in the detected category first. If labels differ, use a globally unique item name.
+    const candidates=categoryCandidates.length?categoryCandidates:(nameCandidates.length===1?nameCandidates:[]);
     const unique=[...new Map(candidates.map(x=>[x.index,x])).values()];
+    const resolvedCategory=unique.length===1?unique[0].p[0]:category;
     const record={
-      category:category||(sourceCategory==="PREMIUM"?"Premium — manual category review":sourceCategory==="STEAM IRON"?"Steam Iron — manual category review":sourceCategory==="DRYCLEAN WITH STARCH"?"Dryclean With Starch — manual category review":sourceCategory||"Missing category — manual review"),
+      category:resolvedCategory||(sourceCategory==="PREMIUM"?"Premium — manual category review":sourceCategory==="STEAM IRON"?"Steam Iron — manual category review":sourceCategory==="DRYCLEAN WITH STARCH"?"Dryclean With Starch — manual category review":sourceCategory||"Missing category — manual review"),
       source:raw||[itemName,price,sourceCategory].join(" "),page:line.page,newPrice:validPrice?Number(price):null,pdfName:itemName||"(blank item name)",
       status:!itemName?"Missing item name — manual review":!validPrice?"Missing/invalid price — manual review":unique.length===1?"Matched":unique.length>1?"Ambiguous — manual review":"Unmatched — manual review",
       index:validPrice&&unique.length===1?unique[0].index:null,name:validPrice&&unique.length===1?unique[0].p[1]:itemName,
@@ -442,7 +446,12 @@ async function approveReviewRow(rowIndex, button) {
     const data = snapshot.data();
     const items = getCatalogItems(data).map(p => p.slice());
     const norm = value => normalize(value);
-    const existingIndex = items.findIndex(p => norm(p[0]) === norm(category) && norm(p[1]) === norm(name));
+    const categoryMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[0])===norm(category)&&norm(x.p[1])===norm(name));
+    const nameMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[1])===norm(name));
+    let existingIndex = categoryMatches.length===1 ? categoryMatches[0].i : -1;
+    if (existingIndex < 0 && nameMatches.length===1) existingIndex = nameMatches[0].i;
+    if (existingIndex < 0 && nameMatches.length > 1) throw new Error("This item name already exists in more than one website category. Please select the correct existing category; a duplicate item was not created.");
+    const savedCategory = existingIndex >= 0 ? items[existingIndex][0] : category;
     const oldPrice = existingIndex >= 0 ? Number(items[existingIndex][2]) : null;
     if (existingIndex >= 0) {
       items[existingIndex][2] = price;
@@ -456,7 +465,7 @@ async function approveReviewRow(rowIndex, button) {
       approvedAt: new Date().toISOString(),
       approvedBy: OWNER,
       changeCount: 1,
-      changes: [{category,name,unit,oldPrice,newPrice:price,sourceItem:row ? row.pdfName : name,sourcePage:row ? row.page : "",action:existingIndex >= 0 ? "updated-existing-item" : "created-category-or-item"}]
+      changes: [{category:savedCategory,name,unit,oldPrice,newPrice:price,sourceItem:row ? row.pdfName : name,sourcePage:row ? row.page : "",action:existingIndex >= 0 ? "updated-existing-item" : "created-category-or-item"}]
     });
     await setDoc(catalogRef, {
       ...data,
@@ -476,8 +485,8 @@ async function approveReviewRow(rowIndex, button) {
         select.insertBefore(option, addNew || null);
       }
     }
-    tableRow.innerHTML = '<td colspan="7" style="padding:12px;background:#e7f4ec;color:#17633a;font-weight:700">✓ Approved and saved: ' + esc(category) + ' → ' + esc(name) + ' — ₹' + price.toLocaleString("en-IN") + ' / ' + esc(unit) + (existingIndex >= 0 ? ' (existing item price updated)' : ' (new item added)') + '</td>';
-    showApprovalMessage("Approved and saved: " + category + " → " + name + ". The live catalogue has been updated.");
+    tableRow.innerHTML = '<td colspan="7" style="padding:12px;background:#e7f4ec;color:#17633a;font-weight:700">✓ Approved and saved: ' + esc(savedCategory) + ' → ' + esc(name) + ' — ₹' + price.toLocaleString("en-IN") + ' / ' + esc(unit) + (existingIndex >= 0 ? ' (existing item price updated)' : ' (new item added)') + '</td>';
+    showApprovalMessage("Approved and saved: " + savedCategory + " → " + name + ". Existing item price updated; no duplicate created.");
   } catch (error) {
     console.error("Laundrywala unmatched row approval:", error);
     showApprovalMessage("Save failed: " + (error.message || "Please try again."), true);
