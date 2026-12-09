@@ -76,8 +76,9 @@ async function extractPdfLines(file) {
       page: pageNo, y,
       text: parts.sort((a,b) => a.x - b.x).map(x => x.text).join(" ").replace(/\s+/g, " ").trim()
     })).filter(x => x.text);
-    const hasCurrencyPrice = lines.some(x => /(?:₹|Rs\.?\s*)\s*\d/i.test(x.text));
-    if (!lines.length || !hasCurrencyPrice) {
+    // Text-based rate cards may store the rate as a plain numeric column without ₹.
+    // Run OCR only when PDF.js extracts no selectable text from this page.
+    if (!lines.length) {
       setStatus("Running OCR on PDF page " + pageNo + " of " + pdf.numPages + "… please wait.");
       if (!ocrEngine) {
         const Tesseract = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
@@ -176,6 +177,58 @@ function parseRateChanges(lines, catalog) {
   for (const line of lines) {
     const raw = String(line.text || "").trim();
     if (!raw) continue;
+
+    // Laundrywala source rate-card layout: Name | Pieces | Rate | Catalog Name.
+    // Accept a plain numeric rate ONLY when quantity and a known category column are present.
+    const tableRow = raw.match(/^(.*?)\s+(\d{1,2})\s+(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
+    if (tableRow) {
+      const itemName = tableRow[1].trim();
+      const tablePrice = Number(tableRow[3].replace(/,/g, ""));
+      const sourceCategory = tableRow[4].replace(/\s+/g, " ").toUpperCase();
+      const categoryAliases = {
+        "LAUNDRY BY KG": ["Laundry – By KG", "Laundry By KG", "Laundry"],
+        "SHOE CLEANING": ["Shoe & Helmet Cleaning", "Shoe Cleaning"],
+        "SOFA CLEANING": ["Sofa Cleaning"],
+        "PREMIUM": ["Premium"],
+        "STEAM IRON": ["Steam Iron", "Steam Ironing"],
+        "DRYCLEAN WITH STARCH": ["Dryclean With Starch", "Dry Clean With Starch"],
+        "CARPET CLEANING": ["Carpet Cleaning"],
+        "CURTAIN CLEANING": ["Curtain Cleaning"],
+        "IRONING": ["Ironing"],
+        "STARCH": ["Starch"]
+      };
+      let tableCategory = "";
+      for (const option of (categoryAliases[sourceCategory] || [sourceCategory])) {
+        const found = catalog.find(p => normalize(p[0]) === normalize(option));
+        if (found) { tableCategory = found[0]; break; }
+      }
+      const itemNorm = normalize(itemName);
+      let candidates = names.filter(x => x.name === itemNorm);
+      if (tableCategory) candidates = candidates.filter(x => x.p[0] === tableCategory);
+      const unique = [...new Map(candidates.map(x => [x.index, x])).values()];
+      if (Number.isFinite(tablePrice) && tablePrice > 0 && tablePrice <= 100000) {
+        const record = {
+          category: tableCategory || (unique.length === 1 ? unique[0].p[0] : ""),
+          source: raw, page: line.page, newPrice: tablePrice,
+          status: unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
+          index: unique.length === 1 ? unique[0].index : null,
+          name: unique.length === 1 ? unique[0].p[1] : itemName,
+          oldPrice: unique.length === 1 ? Number(unique[0].p[2]) : null,
+          unit: unique.length === 1 ? unique[0].p[3] : ""
+        };
+        rows.push(record);
+        if (unique.length === 1) {
+          const key = unique[0].index;
+          if (!seen.has(key)) seen.set(key, record);
+          else {
+            duplicateKeys.add(key);
+            seen.set(key, { ...record, status: "Duplicate PDF row — manual review", index: null, oldPrice: null });
+          }
+        }
+      }
+      continue;
+    }
+
     const category = categoryForHeading(raw, catalog);
     if (category) {
       activeCategory = category;
