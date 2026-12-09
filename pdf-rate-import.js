@@ -243,10 +243,11 @@ function parseRateChanges(lines, catalog) {
         sourceCategory === "STEAM IRON" ? "Steam Iron — manual category review" :
         sourceCategory === "DRYCLEAN WITH STARCH" ? "Dryclean With Starch — manual category review" :
         sourceCategory),
-      source: raw, page: line.page, newPrice: price,
+      source: raw, page: line.page, newPrice: price, pdfName: itemName,
       status: price === 0 ? "Zero price — manual review" : unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
       index: price > 0 && unique.length === 1 ? unique[0].index : null,
       name: price > 0 && unique.length === 1 ? unique[0].p[1] : itemName,
+      catalogName: price > 0 && unique.length === 1 ? unique[0].p[1] : "",
       oldPrice: price > 0 && unique.length === 1 ? Number(unique[0].p[2]) : null,
       unit: price > 0 && unique.length === 1 ? unique[0].p[3] : ""
     };
@@ -304,13 +305,20 @@ async function readRateFile(formatIndex) {
       '<span style="background:#fff4d6;color:#725000;padding:7px 10px;border-radius:8px;font-weight:700">' + result.rows.filter(x => x.status !== "Matched").length + ' review manually</span></div>' +
       '<p style="font-size:13px;color:#63758a">Read ' + extracted.pageCount + ' pages. Extracted ' + result.rows.length + ' priced rows; ' + result.matched + ' uniquely matched rows are eligible for review. Unmatched, ambiguous, duplicate and unsupported service sections are not changed automatically.</p>';
     const preview = document.getElementById("lw-pdf-preview");
-    const reviewRows = result.rows.map(x => {
+    const matchedRows = result.rows.filter(x => x.status === "Matched");
+    const unmatchedRows = result.rows.filter(x => x.status !== "Matched");
+    const renderRows = list => list.map(x => {
       const oldValue = x.oldPrice == null ? "—" : "₹" + Number(x.oldPrice).toLocaleString("en-IN");
-      const statusColor = x.status === "Matched" ? "#17633a" : "#9a5b00";
-      return '<tr style="border-bottom:1px solid #e1e8ef"><td style="padding:8px">' + esc(x.category || "Section not identified") + '</td><td style="padding:8px">' + esc(x.name) + '</td><td style="padding:8px;text-align:right">' + oldValue + '</td><td style="padding:8px;text-align:right;font-weight:800">₹' + Number(x.newPrice).toLocaleString("en-IN") + '</td><td style="padding:8px">' + x.page + '</td><td style="padding:8px;color:' + statusColor + ';font-weight:700">' + esc(x.status) + '</td></tr>';
+      const matchedName = x.catalogName ? esc(x.catalogName) : "—";
+      return '<tr style="border-bottom:1px solid #e1e8ef"><td style="padding:8px">' + esc(x.category || "Section not identified") + '</td><td style="padding:8px">' + esc(x.pdfName || x.name) + '</td><td style="padding:8px">' + matchedName + '</td><td style="padding:8px;text-align:right">' + oldValue + '</td><td style="padding:8px;text-align:right;font-weight:800">₹' + Number(x.newPrice).toLocaleString("en-IN") + '</td><td style="padding:8px">' + x.page + '</td><td style="padding:8px;color:' + (x.status === "Matched" ? "#17633a" : "#9a5b00") + ';font-weight:700">' + esc(x.status) + '</td></tr>';
     }).join("");
+    const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
     preview.innerHTML = result.rows.length
-      ? '<p style="font-size:13px;color:#63758a">Complete file row review. Only uniquely matched rows with clear prices can be proposed. Unmatched, ambiguous and duplicate rows are never auto-updated.</p><table style="width:100%;border-collapse:collapse;background:white;font-size:13px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF service row</th><th style="padding:9px;text-align:right">Current</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Review status</th></tr></thead><tbody>' + reviewRows + '</tbody></table>'
+      ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted PDF rows are split below. A row appears in Matched only when one unique website item name matches in the same category. Every other row is listed separately for manual review. No price is changed until you approve.</p>' +
+        '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
+        (matchedRows.length ? tableHead + renderRows(matchedRows) + '</tbody></table>' : '<p>No unique name matches found.</p>') +
+        '<h3 style="color:#9a5b00;margin:16px 0 6px">Not matched / needs review (' + unmatchedRows.length + ')</h3>' +
+        (unmatchedRows.length ? tableHead + renderRows(unmatchedRows) + '</tbody></table>' : '<p>All PDF rows matched uniquely.</p>')
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
     if (pendingChanges.length && !(ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288)) {
       approveButton.disabled = false;
