@@ -124,19 +124,24 @@ function panelReadButton(index) { return document.querySelector('[data-read-form
 async function extractRateFileLines(file, ext) {
   if (ext === "pdf") return extractPdfLines(file);
   if (ext === "xlsx" || ext === "xls") {
-    const workbook = XLSX.read(await file.arrayBuffer(), {type:"array"});
+    const workbook = XLSX.read(await file.arrayBuffer(), {type:"array", cellDates:true});
     const lines = [];
+    let skippedRows = 0;
     for (const sheetName of workbook.SheetNames) {
-      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {header:1, raw:false, defval:""});
-      for (const row of rows) {
-        const cells = row.map(v => String(v ?? "").trim()).filter(Boolean);
-        if (!cells.length) continue;
-        const last = cells[cells.length - 1];
-        const price = /^\d+(?:,\d{3})*(?:\.\d{1,2})?$/.test(last) ? "₹" + last : last;
-        lines.push({page:sheetName, text:cells.length > 1 ? cells.slice(0,-1).join(" ") + " " + price : cells[0]});
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {header:1, raw:true, defval:""});
+      const headerIndex = rows.findIndex(row => row.some(v => normalize(v) === "name") && row.some(v => normalize(v) === "rate") && row.some(v => normalize(v) === "catalogname"));
+      if (headerIndex < 0) { skippedRows += rows.filter(row => row.some(v => String(v ?? "").trim())).length; continue; }
+      const headers = rows[headerIndex].map(v => normalize(v)), column = key => headers.indexOf(key);
+      const nameCol=column("name"), qtyCol=column("pices")>=0?column("pices"):column("pieces"), rateCol=column("rate"), catalogCol=column("catalogname"), categoryCol=column("categoryname");
+      if ([nameCol,rateCol,catalogCol,categoryCol].some(i=>i<0)) { skippedRows += rows.length-headerIndex-1; continue; }
+      for (let rowIndex=headerIndex+1; rowIndex<rows.length; rowIndex++) {
+        const row=rows[rowIndex]; if (!row.some(v=>String(v ?? "").trim())) continue;
+        const itemName=String(row[nameCol] ?? "").trim(), catalogName=String(row[catalogCol] ?? "").trim().toUpperCase(), sourceCategory=String(row[categoryCol] ?? "").trim().toUpperCase(), rawRate=row[rateCol];
+        const priceText=String(rawRate ?? "").replace(/,/g,"").trim(), price=priceText!==""&&Number.isFinite(Number(priceText))?Number(priceText):null;
+        lines.push({page:sheetName+" row "+(rowIndex+1),text:[itemName,row[qtyCol] ?? "",rawRate ?? "",catalogName].join(" ").trim(),excelRow:true,itemName,price,sourceCategory:catalogName,catalogCategoryHint:sourceCategory});
       }
     }
-    return {pageCount:workbook.SheetNames.length, lines};
+    return {pageCount:workbook.SheetNames.length,lines,skippedRows};
   }
   if (ext === "docx") {
     const mammoth = await import("https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm");
@@ -226,30 +231,23 @@ function parseRateChanges(lines, catalog) {
     return findCategory(fixed[source] || []);
   }
   for (const line of lines) {
-    const raw = String(line.text || "").trim();
-    if (!raw) continue;
-    const m = raw.match(/^(.*?)\s+(\d{1,2})\s+(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
-    if (!m) continue;
-    const itemName = m[1].trim();
-    const price = Number(m[3].replace(/,/g,""));
-    const sourceCategory = m[4].replace(/\s+/g," ").toUpperCase();
-    if (!itemName || !Number.isFinite(price) || price < 0 || price > 100000) continue;
-    const category = categoryForSource(sourceCategory, line.catalogCategoryHint);
-    const itemNorm = normalize(itemName);
-    const candidates = category ? names.filter(x => x.category === normalize(category) && x.name === itemNorm) : [];
-    const unique = [...new Map(candidates.map(x => [x.index,x])).values()];
-    const record = {
-      category: category || (sourceCategory === "PREMIUM" ? "Premium — manual category review" :
-        sourceCategory === "STEAM IRON" ? "Steam Iron — manual category review" :
-        sourceCategory === "DRYCLEAN WITH STARCH" ? "Dryclean With Starch — manual category review" :
-        sourceCategory),
-      source: raw, page: line.page, newPrice: price, pdfName: itemName,
-      status: price === 0 ? "Zero price — manual review" : unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
-      index: price > 0 && unique.length === 1 ? unique[0].index : null,
-      name: price > 0 && unique.length === 1 ? unique[0].p[1] : itemName,
-      catalogName: price > 0 && unique.length === 1 ? unique[0].p[1] : "",
-      oldPrice: price > 0 && unique.length === 1 ? Number(unique[0].p[2]) : null,
-      unit: price > 0 && unique.length === 1 ? unique[0].p[3] : ""
+    const raw=String(line.text || "").trim(); if(!raw&&!line.excelRow) continue;
+    let itemName,price,sourceCategory;
+    if(line.excelRow){itemName=String(line.itemName||"").trim();price=line.price;sourceCategory=String(line.sourceCategory||"").replace(/\s+/g," ").trim().toUpperCase();}
+    else {
+      const m=raw.match(/^(.*?)\s+(\d{1,2})\s+(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
+      if(!m) continue; itemName=m[1].trim();price=Number(m[3].replace(/,/g,""));sourceCategory=m[4].replace(/\s+/g," ").toUpperCase();
+    }
+    const validPrice=Number.isFinite(Number(price))&&Number(price)>0&&Number(price)<=100000;
+    const category=categoryForSource(sourceCategory,line.catalogCategoryHint),itemNorm=normalize(itemName);
+    const candidates=category&&itemName?names.filter(x=>x.category===normalize(category)&&x.name===itemNorm):[];
+    const unique=[...new Map(candidates.map(x=>[x.index,x])).values()];
+    const record={
+      category:category||(sourceCategory==="PREMIUM"?"Premium — manual category review":sourceCategory==="STEAM IRON"?"Steam Iron — manual category review":sourceCategory==="DRYCLEAN WITH STARCH"?"Dryclean With Starch — manual category review":sourceCategory||"Missing category — manual review"),
+      source:raw||[itemName,price,sourceCategory].join(" "),page:line.page,newPrice:validPrice?Number(price):null,pdfName:itemName||"(blank item name)",
+      status:!itemName?"Missing item name — manual review":!validPrice?"Missing/invalid price — manual review":unique.length===1?"Matched":unique.length>1?"Ambiguous — manual review":"Unmatched — manual review",
+      index:validPrice&&unique.length===1?unique[0].index:null,name:validPrice&&unique.length===1?unique[0].p[1]:itemName,
+      catalogName:validPrice&&unique.length===1?unique[0].p[1]:"",oldPrice:validPrice&&unique.length===1?Number(unique[0].p[2]):null,unit:validPrice&&unique.length===1?unique[0].p[3]:""
     };
     rows.push(record);
     if (unique.length === 1) {
@@ -312,7 +310,7 @@ async function readRateFile(formatIndex) {
       const matchedName = x.catalogName ? esc(x.catalogName) : "—";
       return '<tr style="border-bottom:1px solid #e1e8ef"><td style="padding:8px">' + esc(x.category || "Section not identified") + '</td><td style="padding:8px">' + esc(x.pdfName || x.name) + '</td><td style="padding:8px">' + matchedName + '</td><td style="padding:8px;text-align:right">' + oldValue + '</td><td style="padding:8px;text-align:right;font-weight:800">₹' + Number(x.newPrice).toLocaleString("en-IN") + '</td><td style="padding:8px">' + x.page + '</td><td style="padding:8px;color:' + (x.status === "Matched" ? "#17633a" : "#9a5b00") + ';font-weight:700">' + esc(x.status) + '</td></tr>';
     }).join("");
-    const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
+    const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">Source item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">File price</th><th style="padding:9px;text-align:left">Page / Row</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
     preview.innerHTML = result.rows.length
       ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted PDF rows are split below. A row appears in Matched only when one unique website item name matches in the same category. Every other row is listed separately for manual review. No price is changed until you approve.</p>' +
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
@@ -330,7 +328,7 @@ async function readRateFile(formatIndex) {
     }
   } catch (error) {
     console.error("Laundrywala PDF rate import:", error);
-    setStatus(error.message || "Could not read this PDF. Please try another text-based rate card.", true);
+    setStatus(error.message || "Could not read this file. Please check the format and try again.", true);
   } finally {
     readButton.disabled = false;
   }
