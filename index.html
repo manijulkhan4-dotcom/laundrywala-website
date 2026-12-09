@@ -403,6 +403,29 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
 @keyframes lw-photo-pulse{0%,100%{transform:scale(.96);box-shadow:0 0 0 7px #f6bd2420}50%{transform:scale(1.08);box-shadow:0 0 0 12px #f6bd2412}}
 @media(max-width:650px){.lw-photo-before-after{grid-template-columns:1fr;gap:14px;max-width:460px}.lw-photo-panel{aspect-ratio:16/10}.lw-photo-transition{height:20px}.lw-photo-transition span{width:36px;height:36px;font-size:18px}.lw-photo-panel figcaption{left:14px;bottom:12px}.lw-photo-panel figcaption b{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.lw-photo-panel img,.lw-photo-transition span{transition:none;animation:none}}
+
+/* Final owner panel visibility fix: force readable text on every panel element */
+#owner-panel, #owner-panel * { visibility: visible; }
+#owner-panel { background: #071d33 !important; color: #f7fbff !important; }
+#owner-panel h2, #owner-panel h3, #owner-panel h4,
+#owner-panel p, #owner-panel label, #owner-panel small,
+#owner-panel span, #owner-panel strong, #owner-panel b,
+#owner-panel div, #owner-panel li { opacity: 1 !important; }
+#owner-panel h2 { color: #ffffff !important; }
+#owner-panel h3 { color: #ffd45c !important; }
+#owner-panel p, #owner-panel label, #owner-panel span { color: #f1f6fc !important; }
+#owner-panel #owner-items, #owner-panel #owner-items * { color: #17304a !important; }
+#owner-panel #owner-items h4 { color: #082b50 !important; }
+#owner-panel #owner-items .owner-row { background: #ffffff !important; }
+#owner-panel input, #owner-panel select, #owner-panel textarea {
+ color: #172b40 !important; background: #ffffff !important;
+ -webkit-text-fill-color: #172b40 !important; opacity: 1 !important;
+}
+#owner-panel input::placeholder { color: #5b6e82 !important; opacity: 1 !important; }
+#owner-panel button { color: #082b50 !important; }
+#owner-panel #owner-logout { color: #ffffff !important; }
+#owner-panel [hidden] { display: none !important; }
+
 </style>
 <style id="lw-2026-enhancements">
 .lw-trust-strip{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:20px 0 0;color:#eaf4ff;font-size:13px;font-weight:700}
