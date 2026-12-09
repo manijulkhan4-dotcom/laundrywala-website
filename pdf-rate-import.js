@@ -20,7 +20,7 @@ const catalogRef = doc(db, "catalog", "items");
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
 
 const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]/g, "");
+const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]/g, "").replace(/^stach$/, "starch");
 let signedOwner = false;
 let pendingChanges = [];
 let pendingReviewRows = [];
@@ -159,7 +159,7 @@ async function extractPdfLines(file) {
 
   // This particular Laundrywala PDF stores its actual product categories in
   // pages 8–14, in the same row order/count as the priced rows on pages 1–7.
-  const rowPattern = /^(.*?)\s+\d{1,2}\s+\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?\s+(?:DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i;
+  const rowPattern = /^(.*?)\s+(?:\d{1,2}\s+)?(?:₹|RS\.?\s*)?\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?\s+(?:DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i;
   const categoryLabels = {
     "MEN":"MEN", "WOMEN":"WOMEN", "KIDS":"KIDS", "HOUSEHOLD":"HOUSEHOLD",
     "ACCESSORIES":"ACCESSORIES", "LAUNDRY":"LAUNDRY", "IRON":"IRON",
@@ -295,15 +295,27 @@ function parseRateChanges(lines, catalog) {
     let itemName,price,sourceCategory;
     if(line.excelRow){itemName=String(line.itemName||"").trim();price=line.price;sourceCategory=String(line.sourceCategory||"").replace(/\s+/g," ").trim().toUpperCase();}
     else {
-      const m=raw.match(/^(.*?)\s+(\d{1,2})\s+(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
-      if(!m) continue; itemName=m[1].trim();price=Number(m[3].replace(/,/g,""));sourceCategory=m[4].replace(/\s+/g," ").toUpperCase();
+      const m=raw.match(/^(.*?)\s+(?:\d{1,2}\s+)?(?:₹|RS\.?\s*)?(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
+      if(!m) continue; itemName=m[1].trim();price=Number(m[2].replace(/,/g,""));sourceCategory=m[3].replace(/\s+/g," ").toUpperCase();
     }
     const validPrice=Number.isFinite(Number(price))&&Number(price)>0&&Number(price)<=100000;
     const category=categoryForSource(sourceCategory,line.catalogCategoryHint),itemNorm=normalize(itemName);
     const categoryCandidates=category&&itemName?names.filter(x=>x.category===normalize(category)&&x.name===itemNorm):[];
     const nameCandidates=itemName?names.filter(x=>x.name===itemNorm):[];
-    // Match in the detected category first. If labels differ, use a globally unique item name.
-    const candidates=categoryCandidates.length?categoryCandidates:(nameCandidates.length===1?nameCandidates:[]);
+    function oneEditAway(a,b) {
+      if (!a || !b || Math.abs(a.length-b.length)>1) return false;
+      let i=0,j=0,edits=0;
+      while(i<a.length&&j<b.length) {
+        if(a[i]===b[j]) {i++;j++;continue;}
+        if(++edits>1) return false;
+        if(a.length>b.length)i++; else if(b.length>a.length)j++; else {i++;j++;}
+      }
+      if(i<a.length||j<b.length) edits++;
+      return edits<=1;
+    }
+    const fuzzyCandidates=!nameCandidates.length&&itemNorm.length>=5
+      ?names.filter(x=>x.name.length>=5&&oneEditAway(x.name,itemNorm)):[];
+    const candidates=categoryCandidates.length?categoryCandidates:(nameCandidates.length?nameCandidates:(fuzzyCandidates.length===1?fuzzyCandidates:[]));
     const unique=[...new Map(candidates.map(x=>[x.index,x])).values()];
     const resolvedCategory=unique.length===1?unique[0].p[0]:category;
     const record={
@@ -400,7 +412,7 @@ async function readRateFile(formatIndex) {
     const reviewFullscreenButton = document.getElementById("lw-open-review-fullscreen");
     if (reviewFullscreenButton) reviewFullscreenButton.style.display = result.rows.length ? "inline-block" : "none";
     preview.innerHTML = result.rows.length
-      ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted file rows are split below. A row appears in Matched only when one unique website item name matches in the same category. Every other row is listed separately for manual review. No price is changed until you approve.</p>' +
+      ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted file rows are split below. A row is matched only when its website item is uniquely identified. Same-category exact matches are preferred; a single clear spelling variation may be matched. Ambiguous or duplicate rows remain in manual review. No price is changed until you approve.</p>' +
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
         (matchedRows.length ? tableHead + renderRows(matchedRows) + '</tbody></table>' : '<p>No unique name matches found.</p>') +
         '<h3 style="color:#9a5b00;margin:16px 0 6px">Not matched / needs review (' + unmatchedRows.length + ')</h3>' +
