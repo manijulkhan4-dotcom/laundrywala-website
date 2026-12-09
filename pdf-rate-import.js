@@ -186,147 +186,93 @@ function categoryForHeading(text, catalog) {
   return catalog.find(p => normalize(p[0]) === n)?.[0] || "";
 }
 function parseRateChanges(lines, catalog) {
-  const seen = new Map();
   const rows = [];
-  const duplicateKeys = new Set();
-  let activeCategory = "";
-  let activeSubheading = "";
-  const names = catalog.map((p,index) => ({ p, index, name: normalize(p[1]) }));
+  const byCatalogIndex = new Map();
+  const names = catalog.map((p,index) => ({ p, index, name: normalize(p[1]), category: normalize(p[0]) }));
+  const categoryAliases = {
+    "MEN": ["Men’s Dry Cleaning", "Men's Dry Cleaning"],
+    "WOMEN": ["Women’s Dry Cleaning", "Women's Dry Cleaning"],
+    "KIDS": ["Kids’ Dry Cleaning", "Kids' Dry Cleaning"],
+    "HOUSEHOLD": ["Household Dry Cleaning", "Household – Dry Cleaning"],
+    "ACCESSORIES": ["Accessories Dry Cleaning", "Accessories – Dry Cleaning"],
+    "LAUNDRY": ["Laundry by KG", "Laundry – By KG"],
+    "IRON": ["Ironing"],
+    "SHOES": ["Shoe & Helmet Cleaning"],
+    "SOFA CLEAN": ["Sofa Cleaning"],
+    "CARPET": ["Carpet Cleaning"],
+    "CURTAIN": ["Curtain Cleaning"]
+  };
+  function findCategory(options) {
+    for (const option of options || []) {
+      const found = catalog.find(p => normalize(p[0]) === normalize(option));
+      if (found) return found[0];
+    }
+    return "";
+  }
+  function categoryForSource(sourceCategory, hint) {
+    const source = String(sourceCategory || "").replace(/\s+/g," ").trim().toUpperCase();
+    if (source === "DRY CLEAN") return findCategory(categoryAliases[hint] || []);
+    const fixed = {
+      "LAUNDRY BY KG": ["Laundry by KG", "Laundry – By KG"],
+      "IRONING": ["Ironing"],
+      "SHOE CLEANING": ["Shoe & Helmet Cleaning"],
+      "SOFA CLEANING": ["Sofa Cleaning"],
+      "STARCH": ["Starch"],
+      "CARPET CLEANING": ["Carpet Cleaning"],
+      "CURTAIN CLEANING": ["Curtain Cleaning"]
+    };
+    // PREMIUM, STEAM IRON and DRYCLEAN WITH STARCH are intentionally not
+    // guessed into another website category. They remain manual-review rows.
+    return findCategory(fixed[source] || []);
+  }
   for (const line of lines) {
     const raw = String(line.text || "").trim();
     if (!raw) continue;
-
-    // Laundrywala source rate-card layout: Name | Pieces | Rate | Catalog Name.
-    // Accept a plain numeric rate ONLY when quantity and a known category column are present.
-    const tableRow = raw.match(/^(.*?)\s+(\d{1,2})\s+(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
-    if (tableRow) {
-      const itemName = tableRow[1].trim();
-      const tablePrice = Number(tableRow[3].replace(/,/g, ""));
-      const sourceCategory = tableRow[4].replace(/\s+/g, " ").toUpperCase();
-      const genderCategoryAliases = {
-        "MEN": ["Men’s Dry Cleaning", "Men's Dry Cleaning"],
-        "WOMEN": ["Women’s Dry Cleaning", "Women's Dry Cleaning"],
-        "KIDS": ["Kids’ Dry Cleaning", "Kids' Dry Cleaning"],
-        "HOUSEHOLD": ["Household – Dry Cleaning", "Household Dry Cleaning"],
-        "ACCESSORIES": ["Accessories – Dry Cleaning", "Accessories Dry Cleaning"]
-      };
-      const serviceCategoryAliases = {
-        "DRY CLEAN": genderCategoryAliases[line.catalogCategoryHint] || [],
-        "LAUNDRY BY KG": ["Laundry – By KG", "Laundry By KG", "Laundry"],
-        "IRONING": ["Ironing"],
-        "SHOE CLEANING": ["Shoe & Helmet Cleaning", "Shoe Cleaning"],
-        "SOFA CLEANING": ["Sofa Cleaning"],
-        "PREMIUM": ["Premium"],
-        "STARCH": ["Starch"],
-        "STEAM IRON": ["Ironing"],
-        "DRYCLEAN WITH STARCH": ["Starch"],
-        "CARPET CLEANING": ["Carpet Cleaning"],
-        "CURTAIN CLEANING": ["Curtain Cleaning"]
-      };
-      const categoryAliases = serviceCategoryAliases;
-      let tableCategory = "";
-      for (const option of (categoryAliases[sourceCategory] || [sourceCategory])) {
-        const found = catalog.find(p => normalize(p[0]) === normalize(option));
-        if (found) { tableCategory = found[0]; break; }
-      }
-      const itemNorm = normalize(itemName);
-      let candidates = names.filter(x => x.name === itemNorm);
-      if (tableCategory) candidates = candidates.filter(x => x.p[0] === tableCategory);
-      const unique = [...new Map(candidates.map(x => [x.index, x])).values()];
-      if (Number.isFinite(tablePrice) && tablePrice > 0 && tablePrice <= 100000) {
-        const record = {
-          category: tableCategory || (unique.length === 1 ? unique[0].p[0] : ""),
-          source: raw, page: line.page, newPrice: tablePrice,
-          status: unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
-          index: unique.length === 1 ? unique[0].index : null,
-          name: unique.length === 1 ? unique[0].p[1] : itemName,
-          oldPrice: unique.length === 1 ? Number(unique[0].p[2]) : null,
-          unit: unique.length === 1 ? unique[0].p[3] : ""
-        };
-        rows.push(record);
-        if (unique.length === 1) {
-          const key = unique[0].index;
-          if (!seen.has(key)) seen.set(key, record);
-          else {
-            duplicateKeys.add(key);
-            seen.set(key, { ...record, status: "Duplicate PDF row — manual review", index: null, oldPrice: null });
-          }
-        }
-      }
-      continue;
-    }
-
-    const category = categoryForHeading(raw, catalog);
-    if (category) {
-      activeCategory = category;
-      activeSubheading = category === "Sofa Cleaning" ? "Sofa Cleaning" : "";
-      continue;
-    }
-    const price = findPrice(raw, Boolean(line.ocr));
-    if (price === null) {
-      const headingNorm = normalize(raw);
-      const groupAliases = {
-        "skirtshort":"Short Skirt", "skirtlong":"Long Skirt",
-        "towels":"Towel", "covers":"Cover", "cushioncovers":"Cushion Cover",
-        "helmetcleaning":"Helmet", "curtainheavydutycleaning":"Heavy Duty"
-      };
-      const groupName = groupAliases[headingNorm] || raw;
-      const groupNorm = normalize(groupName);
-      if (headingNorm.length >= 3 && headingNorm.length <= 40 &&
-          names.some(x => x.p[0] === activeCategory && x.name.startsWith(groupNorm))) {
-        activeSubheading = groupName;
-      }
-      continue;
-    }
-    const withoutPrice = raw.replace(/(?:₹|Rs\.?\s*)\s*\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?/i, " ").trim();
-    const rowNorm = normalize(withoutPrice);
-    const combinedNorm = normalize(activeSubheading + " " + withoutPrice);
-    const tokenKey = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean).sort().join("|");
-    const combinedKey = tokenKey(activeSubheading + " " + withoutPrice);
-    const rowKey = tokenKey(withoutPrice);
-    const inCategory = names.filter(x => x.p[0] === activeCategory);
-    // Prefer exact names first; then allow reordered group/variant labels (e.g. "Quilt / Single Cover").
-    let candidates = inCategory.filter(x => x.name === rowNorm || x.name === combinedNorm);
-    if (!candidates.length) candidates = inCategory.filter(x => tokenKey(x.p[1]) === combinedKey);
-    if (!candidates.length && activeSubheading) {
-      const combinedTokens = new Set(combinedKey.split("|"));
-      candidates = inCategory.filter(x => {
-        const itemTokens = tokenKey(x.p[1]).split("|");
-        return itemTokens.length >= 2 && itemTokens.every(token => combinedTokens.has(token));
-      });
-    }
-    if (!candidates.length && !activeSubheading) candidates = inCategory.filter(x => tokenKey(x.p[1]) === rowKey);
-    if (!candidates.length && !activeCategory) {
-      candidates = names.filter(x => x.name === rowNorm || x.name === combinedNorm);
-      if (!candidates.length) candidates = names.filter(x => tokenKey(x.p[1]) === combinedKey);
-    }
-    const unique = [...new Map(candidates.map(x => [x.index, x])).values()];
+    const m = raw.match(/^(.*?)\s+(\d{1,2})\s+(\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?)\s+(DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i);
+    if (!m) continue;
+    const itemName = m[1].trim();
+    const price = Number(m[3].replace(/,/g,""));
+    const sourceCategory = m[4].replace(/\s+/g," ").toUpperCase();
+    if (!itemName || !Number.isFinite(price) || price <= 0 || price > 100000) continue;
+    const category = categoryForSource(sourceCategory, line.catalogCategoryHint);
+    const itemNorm = normalize(itemName);
+    const candidates = category ? names.filter(x => x.category === normalize(category) && x.name === itemNorm) : [];
+    const unique = [...new Map(candidates.map(x => [x.index,x])).values()];
     const record = {
-      category: activeCategory || (unique.length === 1 ? unique[0].p[0] : ""),
+      category: category || (sourceCategory === "PREMIUM" ? "Premium — manual category review" :
+        sourceCategory === "STEAM IRON" ? "Steam Iron — manual category review" :
+        sourceCategory === "DRYCLEAN WITH STARCH" ? "Dryclean With Starch — manual category review" :
+        sourceCategory),
       source: raw, page: line.page, newPrice: price,
       status: unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
       index: unique.length === 1 ? unique[0].index : null,
-      name: unique.length === 1 ? unique[0].p[1] : withoutPrice,
+      name: unique.length === 1 ? unique[0].p[1] : itemName,
       oldPrice: unique.length === 1 ? Number(unique[0].p[2]) : null,
       unit: unique.length === 1 ? unique[0].p[3] : ""
     };
     rows.push(record);
     if (unique.length === 1) {
       const key = unique[0].index;
-      if (!seen.has(key)) seen.set(key, record);
-      else { duplicateKeys.add(key); seen.set(key, { ...record, status: "Duplicate PDF row — manual review", index: null, oldPrice: null }); }
+      if (!byCatalogIndex.has(key)) byCatalogIndex.set(key, [record]);
+      else byCatalogIndex.get(key).push(record);
     }
   }
-  for (const row of rows) if (row.index !== null && duplicateKeys.has(row.index)) { row.status = "Duplicate PDF row — manual review"; row.index = null; row.oldPrice = null; }
-  const safeRows = [...seen.values()].filter(x => x.index !== null);
+  const duplicateIndexes = new Set([...byCatalogIndex.entries()].filter(([,items]) => items.length > 1).map(([index]) => index));
+  for (const row of rows) {
+    if (row.index !== null && duplicateIndexes.has(row.index)) {
+      row.status = "Duplicate PDF row — manual review";
+      row.index = null;
+      row.oldPrice = null;
+    }
+  }
+  const safeRows = rows.filter(x => x.status === "Matched" && x.index !== null);
   const changes = safeRows.filter(x => x.oldPrice !== x.newPrice).map(x => ({
     index:x.index, category:x.category, name:x.name, oldPrice:x.oldPrice,
     newPrice:x.newPrice, unit:x.unit, page:x.page, source:x.source
   }));
   const unchanged = safeRows.filter(x => x.oldPrice === x.newPrice).length;
-  return { changes, unchanged, matched:safeRows.length, total:catalog.length, rows };
+  return { changes, unchanged, matched:safeRows.length, total:rows.length, rows };
 }
-
 async function readRateFile(formatIndex) {
   const input = document.getElementById("lw-rate-file-" + formatIndex);
   const file = input && input.files && input.files[0];
@@ -355,8 +301,8 @@ async function readRateFile(formatIndex) {
     summary.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">' +
       '<span style="background:#e7f4ec;color:#17633a;padding:7px 10px;border-radius:8px;font-weight:700">' + result.changes.length + ' price changes found</span>' +
       '<span style="background:#eaf1f8;color:#082b50;padding:7px 10px;border-radius:8px;font-weight:700">' + result.unchanged + ' unchanged</span>' +
-      '<span style="background:#fff4d6;color:#725000;padding:7px 10px;border-radius:8px;font-weight:700">' + (result.total-result.matched) + ' not matched / review manually</span></div>' +
-      '<p style="font-size:13px;color:#63758a">Read ' + extracted.pageCount + ' pages. Only clearly matched existing items are proposed. Unmatched items are not changed automatically.</p>';
+      '<span style="background:#fff4d6;color:#725000;padding:7px 10px;border-radius:8px;font-weight:700">' + result.rows.filter(x => x.status !== "Matched").length + ' review manually</span></div>' +
+      '<p style="font-size:13px;color:#63758a">Read ' + extracted.pageCount + ' pages. Extracted ' + result.rows.length + ' priced rows; ' + result.matched + ' uniquely matched rows are eligible for review. Unmatched, ambiguous, duplicate and unsupported service sections are not changed automatically.</p>';
     const preview = document.getElementById("lw-pdf-preview");
     const reviewRows = result.rows.map(x => {
       const oldValue = x.oldPrice == null ? "—" : "₹" + Number(x.oldPrice).toLocaleString("en-IN");
@@ -366,9 +312,11 @@ async function readRateFile(formatIndex) {
     preview.innerHTML = result.rows.length
       ? '<p style="font-size:13px;color:#63758a">Complete file row review. Only uniquely matched rows with clear prices can be proposed. Unmatched, ambiguous and duplicate rows are never auto-updated.</p><table style="width:100%;border-collapse:collapse;background:white;font-size:13px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">PDF service row</th><th style="padding:9px;text-align:right">Current</th><th style="padding:9px;text-align:right">PDF price</th><th style="padding:9px;text-align:left">Page</th><th style="padding:9px;text-align:left">Review status</th></tr></thead><tbody>' + reviewRows + '</tbody></table>'
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
-    if (pendingChanges.length) {
+    if (pendingChanges.length && !(ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288)) {
       approveButton.disabled = false;
       setStatus("Review every extracted row. Only matched rows with clear prices can be approved.");
+    } else if (ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288) {
+      setStatus("PDF audit incomplete: expected 288 priced rows but extracted " + result.rows.length + ". Approval is disabled; nothing has been changed.", true);
     } else {
       setStatus("No safe price changes are ready. Unmatched rows remain for manual review; nothing has been changed.", true);
     }
