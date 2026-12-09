@@ -233,7 +233,7 @@ function parseRateChanges(lines, catalog) {
     const itemName = m[1].trim();
     const price = Number(m[3].replace(/,/g,""));
     const sourceCategory = m[4].replace(/\s+/g," ").toUpperCase();
-    if (!itemName || !Number.isFinite(price) || price <= 0 || price > 100000) continue;
+    if (!itemName || !Number.isFinite(price) || price < 0 || price > 100000) continue;
     const category = categoryForSource(sourceCategory, line.catalogCategoryHint);
     const itemNorm = normalize(itemName);
     const candidates = category ? names.filter(x => x.category === normalize(category) && x.name === itemNorm) : [];
@@ -244,11 +244,11 @@ function parseRateChanges(lines, catalog) {
         sourceCategory === "DRYCLEAN WITH STARCH" ? "Dryclean With Starch — manual category review" :
         sourceCategory),
       source: raw, page: line.page, newPrice: price,
-      status: unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
-      index: unique.length === 1 ? unique[0].index : null,
-      name: unique.length === 1 ? unique[0].p[1] : itemName,
-      oldPrice: unique.length === 1 ? Number(unique[0].p[2]) : null,
-      unit: unique.length === 1 ? unique[0].p[3] : ""
+      status: price === 0 ? "Zero price — manual review" : unique.length === 1 ? "Matched" : unique.length > 1 ? "Ambiguous — manual review" : "Unmatched — manual review",
+      index: price > 0 && unique.length === 1 ? unique[0].index : null,
+      name: price > 0 && unique.length === 1 ? unique[0].p[1] : itemName,
+      oldPrice: price > 0 && unique.length === 1 ? Number(unique[0].p[2]) : null,
+      unit: price > 0 && unique.length === 1 ? unique[0].p[3] : ""
     };
     rows.push(record);
     if (unique.length === 1) {
