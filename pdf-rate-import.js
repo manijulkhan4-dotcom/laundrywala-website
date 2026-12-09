@@ -310,7 +310,7 @@ async function readRateFile(formatIndex) {
     if (!extracted.lines.length) throw new Error("No readable text was found. For scanned documents, try a clear JPG/PNG image.");
     const result = parseRateChanges(extracted.lines, catalog);
     pendingChanges = result.changes;
-    pendingReviewRows = result.rows.filter(x => x.status !== "Matched");
+    pendingReviewRows = result.rows;
     currentFileName = file.name;
     const summary = document.getElementById("lw-pdf-summary");
     summary.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">' +
@@ -369,11 +369,8 @@ async function readRateFile(formatIndex) {
 }
 async function approveReviewRow(rowIndex, button) {
   if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return setStatus("Owner sign-in expired. Please sign in again.", true);
-  const row = pendingReviewRows.find(x => x === undefined ? false : true) && pendingReviewRows.find(x => {
-    const allRows = document.querySelector('[data-review-row="' + rowIndex + '"]');
-    return allRows && Number(allRows.dataset.reviewRow) === rowIndex && x === pendingReviewRows[rowIndex] ;
-  });
-  // The source row index is retained on each control; locate its corresponding record safely.
+  const row = pendingReviewRows[rowIndex] || null;
+  // The source row index is retained on each control so every approval maps to its exact extracted row.
   const tableRow = document.querySelector('[data-review-row="' + rowIndex + '"]');
   if (!tableRow) return;
   const categorySelect = tableRow.querySelector('[data-review-category]');
