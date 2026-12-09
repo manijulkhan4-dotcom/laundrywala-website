@@ -692,6 +692,38 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
 #owner-panel button{padding:10px 14px;border:0;border-radius:8px;background:#082b50;color:white;font-weight:bold;cursor:pointer}
 #owner-panel .owner-row{display:grid;grid-template-columns:1.2fr 1.5fr .7fr .7fr auto;gap:8px;align-items:center;margin:8px 0}
 @media(max-width:700px){#owner-panel .owner-row{grid-template-columns:1fr 1fr}#owner-panel .owner-row button{grid-column:span 2}}
+
+/* Owner Panel — premium dashboard refresh */
+#owner-panel{display:none;position:relative;isolation:isolate;overflow:hidden;width:min(1160px,92%);max-width:1160px;margin:34px auto 54px;padding:clamp(20px,3vw,36px);color:#eaf2fb;background:radial-gradient(ellipse at 92% 0%,#1d527b 0,transparent 34%),linear-gradient(145deg,#071f3b,#0b3156 70%,#102f4d);border:1px solid #d5a92f;border-radius:26px;box-shadow:0 24px 70px #061a3230}
+#owner-panel:before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#d99b12,#ffe08a,#d99b12)}
+#owner-panel>h2{color:#fff!important;font-size:clamp(25px,3vw,34px);letter-spacing:-.7px;margin:0 0 22px!important;padding-bottom:18px;border-bottom:1px solid #ffffff24}
+#owner-panel>h2:after{content:"LIVE CATALOG CONTROL";display:block;margin-top:5px;color:#f8c94f;font-size:10px;letter-spacing:2.5px;font-weight:800}
+#owner-panel h3{color:#fff;font-size:18px;margin:26px 0 12px;letter-spacing:.1px}
+#owner-panel #owner-login,#owner-panel #owner-tools{background:#ffffff0d;border:1px solid #ffffff24;border-radius:19px;padding:clamp(16px,2.5vw,25px);box-shadow:inset 0 1px 0 #ffffff0c}
+#owner-panel #owner-login p{color:#d8e5f2}
+#owner-panel #owner-login>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#owner-panel input,#owner-panel select{background:#fff;color:#172b40;border:1px solid #cbd8e5!important;border-radius:11px!important;min-height:44px;font:inherit}
+#owner-panel input:focus,#owner-panel select:focus{outline:3px solid #f6bd2444;border-color:#e3ad20!important}
+#owner-panel button{min-height:42px;padding:10px 16px;border-radius:11px;background:linear-gradient(135deg,#ffda70,#f2b91d);color:#082b50;border:1px solid #ffe08a;font-weight:850;box-shadow:0 5px 14px #00000020;transition:transform .18s,filter .18s}
+#owner-panel button:hover{transform:translateY(-1px);filter:brightness(1.04)}
+#owner-panel #owner-logout{background:#9f3340!important;color:#fff;border-color:#d66b75}
+#owner-panel #owner-status{margin:0 0 16px;padding:12px 15px;border-radius:12px;background:#0a2745;border:1px solid #f6bd2455;color:#ffe08a;font-weight:700}
+#owner-panel #owner-login-status{color:#ffd1d1!important}
+#owner-panel .lw-owner-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+#owner-panel .lw-owner-stat{padding:16px 18px;border-radius:15px;background:linear-gradient(145deg,#ffffff16,#ffffff09);border:1px solid #ffffff25;min-width:0}
+#owner-panel .lw-owner-stat small{display:block;color:#c3d4e5;font-size:10px;font-weight:800;letter-spacing:1.4px}
+#owner-panel .lw-owner-stat strong{display:block;color:#ffcf4d;font-size:27px;line-height:1.25;margin-top:5px;font-variant-numeric:tabular-nums}
+#owner-panel .owner-row{display:grid;grid-template-columns:1.05fr 1.35fr .7fr .7fr auto auto;gap:8px;align-items:center;margin:9px 0;padding:9px;background:#fff;border:1px solid #e1e8f0;border-radius:13px}
+#owner-panel #owner-items>section{background:#f7f9fc!important;border:1px solid #dce5ef!important;border-radius:17px!important;padding:15px!important;margin:14px 0!important}
+#owner-panel #owner-items h4{color:#082b50!important;font-size:15px;padding:2px 2px 10px;border-bottom:1px solid #dce5ef}
+#owner-panel #owner-items h4 small{background:#fff3c9;color:#79580b;padding:4px 9px;border-radius:20px}
+#owner-panel #owner-items .owner-row input{min-width:0;width:100%;padding:9px}
+#owner-panel #owner-items .owner-row button{padding:9px 12px;white-space:nowrap}
+#owner-panel #owner-items .owner-row button[style*="9a2730"]{background:#a33a45;color:#fff;border-color:#c76b74}
+#owner-panel #owner-category-filter,#owner-panel #owner-filter{margin:7px 0 12px}
+@media(max-width:760px){#owner-panel{width:94%;padding:17px;border-radius:20px}#owner-panel #owner-login>div{grid-template-columns:1fr!important}#owner-panel .lw-owner-stats{gap:8px}#owner-panel .lw-owner-stat{padding:12px}#owner-panel .lw-owner-stat strong{font-size:22px}#owner-panel .owner-row{grid-template-columns:1fr 1fr!important}#owner-panel .owner-row button{grid-column:auto!important}#owner-panel #owner-items .owner-row button{min-height:40px}}
+@media(max-width:420px){#owner-panel .lw-owner-stats{grid-template-columns:1fr 1fr}#owner-panel .lw-owner-stat:last-child{grid-column:span 2}}
+
 </style>
 
 <section id="owner-panel" aria-live="polite">
@@ -707,6 +739,11 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
  </div>
  <div id="owner-tools" hidden>
   <p id="owner-status" role="status">Signed in.</p>
+  <div class="lw-owner-stats" aria-label="Catalog overview">
+   <div class="lw-owner-stat"><small>ITEMS IN VIEW</small><strong id="lw-owner-item-count">—</strong></div>
+   <div class="lw-owner-stat"><small>CATEGORIES IN VIEW</small><strong id="lw-owner-category-count">—</strong></div>
+   <div class="lw-owner-stat"><small>CURRENCY</small><strong>INR ₹</strong></div>
+  </div>
   <h3>Add a new item</h3>
   <div class="owner-row">
    <select id="new-category" aria-label="Choose category" style="padding:10px;border:1px solid #ccd7e2;border-radius:8px">
@@ -727,6 +764,20 @@ section:has(>.wrap>.offer){padding-top:10px;padding-bottom:38px}
   <button id="owner-logout" type="button" style="margin-top:14px;background:#9a2730">Sign out</button>
  </div>
 </section>
+<script id="lw-owner-dashboard-stats">
+(function(){
+ const list=document.getElementById("owner-items");
+ const itemCount=document.getElementById("lw-owner-item-count");
+ const categoryCount=document.getElementById("lw-owner-category-count");
+ if(!list||!itemCount||!categoryCount)return;
+ const update=function(){
+  itemCount.textContent=String(list.querySelectorAll(".owner-row[data-row],.owner-row[data-fallback-row]").length);
+  categoryCount.textContent=String(list.querySelectorAll("section h4").length);
+ };
+ new MutationObserver(update).observe(list,{childList:true,subtree:true});
+ update();
+})();
+</script>
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
