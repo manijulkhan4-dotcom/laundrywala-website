@@ -473,16 +473,20 @@ async function approveReviewRow(rowIndex, button) {
     const data = snapshot.data();
     const items = getCatalogItems(data).map(p => p.slice());
     const norm = value => normalize(value);
-    const categoryMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[0])===norm(category)&&norm(x.p[1])===norm(name));
-    const nameMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[1])===norm(name));
-    let existingIndex = categoryMatches.length===1 ? categoryMatches[0].i : -1;
-    if (existingIndex < 0 && nameMatches.length===1) existingIndex = nameMatches[0].i;
-    if (existingIndex < 0 && nameMatches.length > 1) throw new Error("This item already exists in these categories: " + [...new Set(nameMatches.map(x => x.p[0]))].join(", ") + ". Choose one of these exact categories in the Website category dropdown. No duplicate was created.");
+    // For a row whose original PDF item name already exists, preserve the website
+    // item identity. Update its price only; never overwrite category, name or unit.
+    const sourceName = row && row.pdfName && row.pdfName !== "(blank item name)" ? row.pdfName : name;
+    const sourceNameMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[1])===norm(sourceName));
+    const categoryMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[0])===norm(category)&&norm(x.p[1])===norm(sourceName));
+    let existingIndex = sourceNameMatches.length===1 ? sourceNameMatches[0].i :
+      (categoryMatches.length===1 ? categoryMatches[0].i : -1);
+    if (existingIndex < 0 && sourceNameMatches.length > 1) throw new Error("This item already exists in these categories: " + [...new Set(sourceNameMatches.map(x => x.p[0]))].join(", ") + ". Choose the correct existing category. Only its price will be updated; no duplicate will be created.");
+    const savedName = existingIndex >= 0 ? items[existingIndex][1] : name;
     const savedCategory = existingIndex >= 0 ? items[existingIndex][0] : category;
+    const savedUnit = existingIndex >= 0 ? items[existingIndex][3] : unit;
     const oldPrice = existingIndex >= 0 ? Number(items[existingIndex][2]) : null;
     if (existingIndex >= 0) {
       items[existingIndex][2] = price;
-      items[existingIndex][3] = unit;
     } else {
       items.push([category, name, price, unit]);
     }
@@ -492,7 +496,7 @@ async function approveReviewRow(rowIndex, button) {
       approvedAt: new Date().toISOString(),
       approvedBy: OWNER,
       changeCount: 1,
-      changes: [{category:savedCategory,name,unit,oldPrice,newPrice:price,sourceItem:row ? row.pdfName : name,sourcePage:row ? row.page : "",action:existingIndex >= 0 ? "updated-existing-item" : "created-category-or-item"}]
+      changes: [{category:savedCategory,name:savedName,unit:savedUnit,oldPrice,newPrice:price,sourceItem:row ? row.pdfName : name,sourcePage:row ? row.page : "",action:existingIndex >= 0 ? "updated-existing-item-price-only" : "created-category-or-item"}]
     });
     await setDoc(catalogRef, {
       ...data,
@@ -513,7 +517,7 @@ async function approveReviewRow(rowIndex, button) {
       }
     }
     tableRow.innerHTML = '<td colspan="7" style="padding:12px;background:#e7f4ec;color:#17633a;font-weight:700">✓ Approved and saved: ' + esc(savedCategory) + ' → ' + esc(name) + ' — ₹' + price.toLocaleString("en-IN") + ' / ' + esc(unit) + (existingIndex >= 0 ? ' (existing item price updated)' : ' (new item added)') + '</td>';
-    showApprovalMessage("Approved and saved: " + savedCategory + " → " + name + ". Existing item price updated; no duplicate created.");
+    showApprovalMessage(existingIndex >= 0 ? ("Approved: " + savedCategory + " → " + savedName + ". Only the price changed; item name, category and unit were kept unchanged.") : ("Approved and saved: " + savedCategory + " → " + savedName + ". New item added."));
   } catch (error) {
     console.error("Laundrywala unmatched row approval:", error);
     showApprovalMessage("Save failed: " + (error.message || "Please try again."), true);
