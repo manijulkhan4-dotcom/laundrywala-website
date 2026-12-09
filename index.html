@@ -1026,12 +1026,19 @@ try{
  window.addEventListener("lw-catalog-updated",function(e){if(Array.isArray(e.detail)){products=e.detail.map(p=>Array.isArray(p)?p:[p.category,p.name,p.price,p.unit]);fillCategories();}});
  if(products.length)fillCategories();else{category.innerHTML="<option>Loading live prices…</option>";item.innerHTML="<option>Loading items…</option>";}
  const track=document.getElementById("lw-track-form");
- track.addEventListener("submit",function(e){
+ if(track)track.addEventListener("submit",function(e){
   e.preventDefault();
-  const name=document.getElementById("lw-track-name").value.trim(),phone=document.getElementById("lw-track-phone").value.trim(),ref=document.getElementById("lw-track-ref").value.trim();
-  if(!/^[0-9+()\-\s]{8,18}$/.test(phone)){alert("Please enter a valid mobile number.");return;}
-  const msg="Hello Laundrywala, I would like to check my order status.\nName: "+name+"\nRegistered mobile: "+phone+"\nOrder ID / date: "+(ref||"Not provided");
-  window.open("https://wa.me/919370744947?text="+encodeURIComponent(msg),"_blank");
+  const name=document.getElementById("lw-track-name").value.trim();
+  const phone=document.getElementById("lw-track-phone").value.trim();
+  const ref=document.getElementById("lw-track-ref").value.trim();
+  const digits=phone.replace(/\D/g,"");
+  if(!name){alert("Please enter your name.");document.getElementById("lw-track-name").focus();return;}
+  if(digits.length<10||digits.length>13){alert("Please enter a valid mobile number with 10 digits.");document.getElementById("lw-track-phone").focus();return;}
+  const msg="Hello Laundrywala, I would like to check my order status.\nName: "+name+"\nRegistered mobile: "+phone+"\nOrder ID: "+(ref||"Not provided");
+  const waUrl="https://wa.me/919370744947?text="+encodeURIComponent(msg);
+  const waTab=window.open("about:blank","_blank");
+  if(waTab){waTab.location.href=waUrl;}
+  else{window.location.href=waUrl;}
  });
  const review=document.getElementById("lw-review-form");
  review.addEventListener("submit",function(e){
