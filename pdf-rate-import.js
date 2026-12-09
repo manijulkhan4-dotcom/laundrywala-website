@@ -99,6 +99,27 @@ async function extractPdfLines(file) {
     allLines.push(...lines);
   }
   if (ocrEngine) await ocrEngine.terminate();
+
+  // This particular Laundrywala PDF stores its actual product categories in
+  // pages 8–14, in the same row order/count as the priced rows on pages 1–7.
+  const rowPattern = /^(.*?)\s+\d{1,2}\s+\d{1,5}(?:,\d{3})*(?:\.\d{1,2})?\s+(?:DRY\s+CLEAN|LAUNDRY\s+BY\s+KG|IRONING|SHOE\s+CLEANING|SOFA\s+CLEANING|PREMIUM|STARCH|STEAM\s+IRON|DRYCLEAN\s+WITH\s+STARCH|CARPET\s+CLEANING|CURTAIN\s+CLEANING)$/i;
+  const categoryLabels = {
+    "MEN":"MEN", "WOMEN":"WOMEN", "KIDS":"KIDS", "HOUSEHOLD":"HOUSEHOLD",
+    "ACCESSORIES":"ACCESSORIES", "LAUNDRY":"LAUNDRY", "IRON":"IRON",
+    "SHOES":"SHOES", "SOFA CLEAN":"SOFA CLEAN", "MEN / WOMEN":"MEN / WOMEN",
+    "CARPET":"CARPET", "CURTAIN":"CURTAIN"
+  };
+  for (let sourcePage = 1; sourcePage <= Math.min(7, pdf.numPages - 7); sourcePage++) {
+    const priceRows = allLines.filter(x => x.page === sourcePage && rowPattern.test(x.text));
+    const categoryRows = allLines.filter(x => x.page === sourcePage + 7)
+      .map(x => String(x.text || "").trim().toUpperCase().replace(/\s+/g, " "))
+      .filter(x => Object.prototype.hasOwnProperty.call(categoryLabels, x))
+      .map(x => categoryLabels[x]);
+    // Only attach positional categories when every row on that page lines up exactly.
+    if (priceRows.length && priceRows.length === categoryRows.length) {
+      priceRows.forEach((row, index) => { row.catalogCategoryHint = categoryRows[index]; });
+    }
+  }
   return { pageCount: pdf.numPages, lines: allLines };
 }
 
@@ -185,18 +206,27 @@ function parseRateChanges(lines, catalog) {
       const itemName = tableRow[1].trim();
       const tablePrice = Number(tableRow[3].replace(/,/g, ""));
       const sourceCategory = tableRow[4].replace(/\s+/g, " ").toUpperCase();
-      const categoryAliases = {
+      const genderCategoryAliases = {
+        "MEN": ["Men’s Dry Cleaning", "Men's Dry Cleaning"],
+        "WOMEN": ["Women’s Dry Cleaning", "Women's Dry Cleaning"],
+        "KIDS": ["Kids’ Dry Cleaning", "Kids' Dry Cleaning"],
+        "HOUSEHOLD": ["Household – Dry Cleaning", "Household Dry Cleaning"],
+        "ACCESSORIES": ["Accessories – Dry Cleaning", "Accessories Dry Cleaning"]
+      };
+      const serviceCategoryAliases = {
+        "DRY CLEAN": genderCategoryAliases[line.catalogCategoryHint] || [],
         "LAUNDRY BY KG": ["Laundry – By KG", "Laundry By KG", "Laundry"],
+        "IRONING": ["Ironing"],
         "SHOE CLEANING": ["Shoe & Helmet Cleaning", "Shoe Cleaning"],
         "SOFA CLEANING": ["Sofa Cleaning"],
         "PREMIUM": ["Premium"],
+        "STARCH": ["Starch"],
         "STEAM IRON": ["Steam Iron", "Steam Ironing"],
         "DRYCLEAN WITH STARCH": ["Dryclean With Starch", "Dry Clean With Starch"],
         "CARPET CLEANING": ["Carpet Cleaning"],
-        "CURTAIN CLEANING": ["Curtain Cleaning"],
-        "IRONING": ["Ironing"],
-        "STARCH": ["Starch"]
+        "CURTAIN CLEANING": ["Curtain Cleaning"]
       };
+      const categoryAliases = serviceCategoryAliases;
       let tableCategory = "";
       for (const option of (categoryAliases[sourceCategory] || [sourceCategory])) {
         const found = catalog.find(p => normalize(p[0]) === normalize(option));
