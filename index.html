@@ -224,6 +224,24 @@ html{scroll-padding-top:100px}
 @media(max-width:370px){.lw-coach-cartoon{width:100px;height:120px;flex-basis:100px}.lw-coach-speech strong{font-size:19px}.lw-coach-speech small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.lw-coach-cartoon,.lw-coach-character,.lw-coach-down-arrow,.lw-coach-speech,.lw-coach-spark{animation:none!important}}
 
+
+/* Scroll-triggered floating laundry animation */
+main>section:not(.hero){position:relative;isolation:isolate;overflow:hidden}
+main>section:not(.hero)>.wrap{position:relative;z-index:1}
+.lw-scroll-garments{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0}
+.lw-scroll-garment{position:absolute;left:-14%;top:18%;font-size:clamp(30px,4vw,54px);line-height:1;opacity:0;filter:drop-shadow(0 8px 8px #082b5018);will-change:transform,opacity}
+.lw-scroll-garment.g2{top:48%;left:-18%;font-size:clamp(25px,3.4vw,43px)}
+.lw-scroll-garment.g3{top:73%;left:-12%;font-size:clamp(22px,3vw,38px)}
+.lw-scroll-garment.g4{top:31%;left:auto;right:-16%;font-size:clamp(26px,3.5vw,46px)}
+.lw-scroll-garments.is-moving{opacity:1}
+.lw-scroll-garments.is-moving .g1{animation:lw-clothes-drift 2.6s cubic-bezier(.2,.65,.25,1) both}
+.lw-scroll-garments.is-moving .g2{animation:lw-clothes-drift 3.1s .16s cubic-bezier(.2,.65,.25,1) both}
+.lw-scroll-garments.is-moving .g3{animation:lw-clothes-drift 2.8s .32s cubic-bezier(.2,.65,.25,1) both}
+.lw-scroll-garments.is-moving .g4{animation:lw-clothes-drift-reverse 3s .22s cubic-bezier(.2,.65,.25,1) both}
+@keyframes lw-clothes-drift{0%{transform:translate3d(0,45px,0) rotate(-28deg) scale(.65);opacity:0}22%{opacity:.32}72%{opacity:.25}100%{transform:translate3d(125vw,-35px,0) rotate(24deg) scale(1.08);opacity:0}}
+@keyframes lw-clothes-drift-reverse{0%{transform:translate3d(0,35px,0) rotate(25deg) scale(.7);opacity:0}25%{opacity:.3}75%{opacity:.22}100%{transform:translate3d(-125vw,-28px,0) rotate(-22deg) scale(1.05);opacity:0}}
+@media(max-width:700px){.lw-scroll-garment{font-size:30px}.lw-scroll-garment.g2{font-size:25px}.lw-scroll-garment.g3{font-size:22px}.lw-scroll-garment.g4{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.lw-scroll-garments,.lw-scroll-garment{display:none!important}}
 </style></head><body>\n
 <div id="namaste-welcome" role="status" aria-label="Welcome to Laundrywala">
  <div class="namaste-card">
@@ -738,4 +756,26 @@ try{
 })();
 </script>
 <script type="module" src="./pdf-rate-import.js"></script>
+
+<script id="lw-scroll-garment-motion">
+(function(){
+ const sections=[...document.querySelectorAll('main>section:not(.hero)')];
+ if(!sections.length||!('IntersectionObserver' in window))return;
+ const clothes=['👕','🧦','🧥','👚'];
+ sections.forEach(section=>{
+  if(section.querySelector(':scope>.lw-scroll-garments'))return;
+  const layer=document.createElement('div');layer.className='lw-scroll-garments';layer.setAttribute('aria-hidden','true');
+  clothes.forEach((item,i)=>{const piece=document.createElement('span');piece.className='lw-scroll-garment g'+(i+1);piece.textContent=item;layer.appendChild(piece);});
+  section.prepend(layer);
+ });
+ const observer=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   const layer=entry.target.querySelector(':scope>.lw-scroll-garments');if(!layer)return;
+   if(entry.isIntersecting){layer.classList.remove('is-moving');void layer.offsetWidth;layer.classList.add('is-moving');}
+   else layer.classList.remove('is-moving');
+  });
+ },{threshold:.18,rootMargin:'0px 0px -8% 0px'});
+ sections.forEach(section=>observer.observe(section));
+})();
+</script>
 </body></html>
