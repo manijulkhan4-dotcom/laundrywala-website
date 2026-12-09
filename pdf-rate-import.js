@@ -66,6 +66,27 @@ function setStatus(message, isError) {
     node.style.color = isError ? "#a12a32" : "#082b50";
   }
 }
+
+function showApprovalMessage(message, isError) {
+  let overlay = document.getElementById("lw-approval-fullscreen");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "lw-approval-fullscreen";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(4,18,34,.82);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box";
+    overlay.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="lw-approval-title" style="width:min(760px,100%);min-height:260px;max-height:90vh;overflow:auto;box-sizing:border-box;background:#fff;border-radius:20px;padding:clamp(24px,5vw,56px);box-shadow:0 24px 80px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:center;text-align:center"><div id="lw-approval-symbol" style="font-size:54px;line-height:1.2;margin-bottom:18px">✓</div><h2 id="lw-approval-title" style="font-size:clamp(24px,4vw,36px);color:#082b50;margin:0 0 16px">Approval update</h2><p id="lw-approval-message" style="font-size:clamp(17px,2vw,22px);line-height:1.6;color:#334155;margin:0 0 30px;overflow-wrap:anywhere"></p><button type="button" id="lw-approval-close" style="align-self:center;min-width:180px;padding:14px 28px;border:0;border-radius:10px;background:#082b50;color:#fff;font-size:17px;font-weight:700;cursor:pointer">OK, Close</button></section>';
+    document.body.appendChild(overlay);
+    overlay.querySelector("#lw-approval-close").addEventListener("click", () => { document.removeEventListener("keydown", overlay._escapeHandler); overlay.remove(); });
+    overlay.addEventListener("click", event => { if (event.target === overlay) { document.removeEventListener("keydown", overlay._escapeHandler); overlay.remove(); } });
+    overlay._escapeHandler = event => { if (event.key === "Escape") { document.removeEventListener("keydown", overlay._escapeHandler); overlay.remove(); } };
+  }
+  overlay.querySelector("#lw-approval-message").textContent = message;
+  overlay.querySelector("#lw-approval-symbol").textContent = isError ? "!" : "✓";
+  overlay.querySelector("#lw-approval-symbol").style.color = isError ? "#b42318" : "#16834a";
+  overlay.querySelector("#lw-approval-title").textContent = isError ? "Approval needs attention" : "Approval successful";
+  overlay.querySelector("#lw-approval-close").focus();
+  document.addEventListener("keydown", overlay._escapeHandler);
+}
+
 function getCatalogItems(data) {
   const raw = data && Array.isArray(data.items) ? data.items : [];
   return raw.map(p => Array.isArray(p) ? p.slice() : [p.category, p.name, Number(p.price), p.unit])
@@ -368,7 +389,7 @@ async function readRateFile(formatIndex) {
   }
 }
 async function approveReviewRow(rowIndex, button) {
-  if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return setStatus("Owner sign-in expired. Please sign in again.", true);
+  if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return showApprovalMessage("Owner sign-in expired. Please sign in again.", true);
   const row = pendingReviewRows[rowIndex] || null;
   // The source row index is retained on each control so every approval maps to its exact extracted row.
   const tableRow = document.querySelector('[data-review-row="' + rowIndex + '"]');
@@ -382,10 +403,10 @@ async function approveReviewRow(rowIndex, button) {
   const name = itemInput.value.trim();
   const price = Number(priceInput.value);
   const unit = unitSelect.value;
-  if (!category) return setStatus("Choose an existing category or enter a new category name for this row.", true);
-  if (!name) return setStatus("Enter an item name before approving this row.", true);
-  if (!Number.isFinite(price) || price <= 0 || price > 100000) return setStatus("Enter a valid price greater than ₹0 before approving this row.", true);
-  if (!unit) return setStatus("Choose a unit before approving this row.", true);
+  if (!category) return showApprovalMessage("Choose an existing category or enter a new category name for this row.", true);
+  if (!name) return showApprovalMessage("Enter an item name before approving this row.", true);
+  if (!Number.isFinite(price) || price <= 0 || price > 100000) return showApprovalMessage("Enter a valid price greater than ₹0 before approving this row.", true);
+  if (!unit) return showApprovalMessage("Choose a unit before approving this row.", true);
   button.disabled = true;
   setStatus("Saving approved item: " + name + "…");
   try {
@@ -429,18 +450,18 @@ async function approveReviewRow(rowIndex, button) {
       }
     }
     tableRow.innerHTML = '<td colspan="7" style="padding:12px;background:#e7f4ec;color:#17633a;font-weight:700">✓ Approved and saved: ' + esc(category) + ' → ' + esc(name) + ' — ₹' + price.toLocaleString("en-IN") + ' / ' + esc(unit) + (existingIndex >= 0 ? ' (existing item price updated)' : ' (new item added)') + '</td>';
-    setStatus("Approved and saved: " + category + " → " + name + ". The live catalogue has been updated.");
+    showApprovalMessage("Approved and saved: " + category + " → " + name + ". The live catalogue has been updated.");
   } catch (error) {
     console.error("Laundrywala unmatched row approval:", error);
-    setStatus("Save failed: " + (error.message || "Please try again."), true);
+    showApprovalMessage("Save failed: " + (error.message || "Please try again."), true);
     button.disabled = false;
   }
 }
 
 async function approveChanges() {
   const button = document.getElementById("lw-approve-pdf");
-  if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return setStatus("Owner sign-in expired. Please sign in again.", true);
-  if (!pendingChanges.length) return setStatus("There are no changes to approve.", true);
+  if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return showApprovalMessage("Owner sign-in expired. Please sign in again.", true);
+  if (!pendingChanges.length) return showApprovalMessage("There are no changes to approve.", true);
   if (!window.confirm("Approve " + pendingChanges.length + " price changes from " + currentFileName + " and update the live customer Price Menu and Order Cart?")) return;
   button.disabled = true;
   setStatus("Saving approved prices and rate history…");
@@ -467,10 +488,10 @@ async function approveChanges() {
     pendingChanges = [];
     document.getElementById("lw-pdf-preview").innerHTML = "";
     document.getElementById("lw-pdf-summary").innerHTML = "";
-    setStatus("Approved successfully. Customer Price Menu and Order Cart now use the new prices. A rate-history entry was saved.");
+    showApprovalMessage("Approved successfully. Customer Price Menu and Order Cart now use the new prices. A rate-history entry was saved.");
   } catch (error) {
     console.error("Laundrywala PDF rate approval:", error);
-    setStatus("Save failed: " + (error.message || "Please try again."), true);
+    showApprovalMessage("Save failed: " + (error.message || "Please try again."), true);
     button.disabled = false;
   }
 }
