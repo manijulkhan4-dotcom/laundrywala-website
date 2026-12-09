@@ -394,14 +394,26 @@ async function readRateFile(formatIndex) {
       const cats = [...new Set(catalog.map(p => p[0]))].sort((a,b) => a.localeCompare(b));
       // Preselect the detected category when it maps to a real website category.
       // This applies to unmatched item names too; the owner still approves each row.
-      const suggestedCategory = cats.find(c => normalize(c) === normalize(x.category)) || "";
-      const options = '<option value="">Choose category…</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (normalize(c) === normalize(suggestedCategory) ? ' selected' : '') + '>' + esc(c) + '</option>').join("") + '<option value="__new__">＋ Create new category</option>';
+      const reviewName = normalize(x.pdfName);
+      const existingNameMatches = catalog.filter(p => normalize(p[1]) === reviewName);
+      const matchingCategories = [...new Set(existingNameMatches.map(p => p[0]))];
+      const detectedCategory = cats.find(c => normalize(c) === normalize(x.category)) || "";
+      const suggestedCategory = matchingCategories.length === 1 ? matchingCategories[0] :
+        (matchingCategories.length > 1 && matchingCategories.some(c => normalize(c) === normalize(detectedCategory))
+          ? matchingCategories.find(c => normalize(c) === normalize(detectedCategory))
+          : (matchingCategories.length === 0 ? detectedCategory : ""));
+      const options = '<option value="">Choose the correct category…</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (normalize(c) === normalize(suggestedCategory) ? ' selected' : '') + '>' + esc(c) + (matchingCategories.some(m => normalize(m) === normalize(c)) ? ' — existing item' : '') + '</option>').join("") + '<option value="__new__">＋ Create new category</option>';
+      const categoryHint = matchingCategories.length > 1
+        ? '<div style="font-size:11px;color:#9a5b00;margin-top:5px">This name exists in: ' + matchingCategories.map(esc).join(', ') + '. Select the category matching the PDF.</div>'
+        : matchingCategories.length === 1
+          ? '<div style="font-size:11px;color:#17633a;margin-top:5px">Existing item found in ' + esc(matchingCategories[0]) + '.</div>'
+          : '';
       const price = x.newPrice == null ? "" : String(x.newPrice);
       const name = x.pdfName && x.pdfName !== "(blank item name)" ? x.pdfName : "";
       return '<tr data-review-row="' + index + '" style="border-bottom:1px solid #e1e8ef;vertical-align:top">' +
         '<td style="padding:9px">' + esc(x.pdfName || "Blank item") + '<div style="font-size:11px;color:#63758a">' + esc(x.page) + '</div></td>' +
         '<td style="padding:9px">' + esc(x.category || "Category not identified") + '<div style="font-size:11px;color:#9a5b00">' + esc(x.status) + '</div></td>' +
-        '<td style="padding:9px;min-width:160px"><select data-review-category="' + index + '" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px">' + options + '</select><input data-custom-category="' + index + '" placeholder="New category name" hidden style="width:100%;margin-top:6px;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
+        '<td style="padding:9px;min-width:160px"><select data-review-category="' + index + '" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px">' + options + '</select>' + categoryHint + '<input data-custom-category="' + index + '" placeholder="New category name" hidden style="width:100%;margin-top:6px;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
         '<td style="padding:9px;min-width:150px"><input data-review-name="' + index + '" value="' + esc(name) + '" placeholder="Item name" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
         '<td style="padding:9px;min-width:110px"><input data-review-price="' + index + '" type="number" min="0.01" step="0.01" value="' + esc(price) + '" placeholder="Price ₹" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px"></td>' +
         '<td style="padding:9px;min-width:110px"><select data-review-unit="' + index + '" style="width:100%;padding:8px;border:1px solid #ccd7e2;border-radius:7px"><option value="piece">piece</option><option value="kg">kg</option><option value="pair">pair</option><option value="service">service</option></select></td>' +
@@ -465,7 +477,7 @@ async function approveReviewRow(rowIndex, button) {
     const nameMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[1])===norm(name));
     let existingIndex = categoryMatches.length===1 ? categoryMatches[0].i : -1;
     if (existingIndex < 0 && nameMatches.length===1) existingIndex = nameMatches[0].i;
-    if (existingIndex < 0 && nameMatches.length > 1) throw new Error("This item name already exists in more than one website category. Please select the correct existing category; a duplicate item was not created.");
+    if (existingIndex < 0 && nameMatches.length > 1) throw new Error("This item already exists in these categories: " + [...new Set(nameMatches.map(x => x.p[0]))].join(", ") + ". Choose one of these exact categories in the Website category dropdown. No duplicate was created.");
     const savedCategory = existingIndex >= 0 ? items[existingIndex][0] : category;
     const oldPrice = existingIndex >= 0 ? Number(items[existingIndex][2]) : null;
     if (existingIndex >= 0) {
