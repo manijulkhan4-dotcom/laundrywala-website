@@ -368,7 +368,7 @@ async function readRateFile(formatIndex) {
     if (!snapshot.exists()) throw new Error("The live price catalogue was not found in Firebase.");
     const catalog = getCatalogItems(snapshot.data());
     currentCatalogItems = catalog.map(p => p.slice());
-    if (!catalog.length) throw new Error("The current price catalogue is empty.");
+    // An empty catalogue is valid after the owner clears all items. In that case every extracted PDF row is sent to manual review so the owner can create new categories and items.
     if (!extracted.lines.length) throw new Error("No readable text was found. For scanned documents, try a clear JPG/PNG image.");
     const result = parseRateChanges(extracted.lines, catalog);
     pendingChanges = result.changes;
