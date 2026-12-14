@@ -429,19 +429,25 @@ async function readRateFile(formatIndex) {
     }).join("");
     const renderReviewRows = list => list.map(x => {
       const index = result.rows.indexOf(x);
-      const categoryLabel = x.category && !/manual review|not identified|missing category/i.test(x.category) ? x.category : "Category needs manual review";
-      const price = x.newPrice == null ? "—" : "₹" + Number(x.newPrice).toLocaleString("en-IN");
-      const unit = x.category === "Laundry – By KG" || x.category === "Laundry by KG" ? "kg" :
-        x.category === "Shoe & Helmet Cleaning" ? "pair" :
-        /Sofa Cleaning|Carpet Cleaning|Curtain Cleaning/.test(x.category) ? "service" : "piece";
+      const suggested = x.category && !/manual review|not identified|missing category/i.test(x.category) ? x.category : "";
+      const categoryOptions = [...new Set([...catalog.map(p => p[0]), ...[suggested].filter(Boolean)])];
+      const categorySelect = '<select data-review-category="' + index + '" style="width:100%;min-width:150px;padding:7px;border:1px solid #cbd5e1;border-radius:7px">' +
+        '<option value="">Choose category…</option>' + categoryOptions.map(cat => '<option value="' + esc(cat) + '"' + (normalize(cat) === normalize(suggested) ? ' selected' : '') + '>' + esc(cat) + '</option>').join("") +
+        '<option value="__new__">+ Create new category</option></select>' +
+        '<input data-custom-category="' + index + '" placeholder="New category name" style="display:none;width:100%;margin-top:6px;padding:7px;border:1px solid #cbd5e1;border-radius:7px">';
+      const guessedUnit = /Laundry.*KG/i.test(suggested) ? "kg" : /Shoe/i.test(suggested) ? "pair" : /Sofa|Carpet|Curtain/i.test(suggested) ? "service" : "piece";
+      const priceValue = x.newPrice == null ? "" : String(x.newPrice);
+      const canApprove = !!x.pdfName && x.pdfName !== "(blank item name)" && x.newPrice != null && Number(x.newPrice) > 0;
       const eligible = pendingNewItems.some(item => item.rowIndex === index);
-      return '<tr style="border-bottom:1px solid #e1e8ef;vertical-align:top">' +
+      return '<tr data-review-row="' + index + '" style="border-bottom:1px solid #e1e8ef;vertical-align:top">' +
         '<td style="padding:9px">' + esc(x.pdfName || "Blank item") + '<div style="font-size:11px;color:#63758a">' + esc(x.page) + '</div></td>' +
-        '<td style="padding:9px">' + esc(categoryLabel) + '<div style="font-size:11px;color:' + (eligible ? '#17633a' : '#9a5b00') + '">' + (eligible ? 'Auto-categorised · ready for batch approval' : esc(x.status)) + '</div></td>' +
-        '<td style="padding:9px">' + esc(x.pdfName || "—") + '</td>' +
-        '<td style="padding:9px;text-align:right;font-weight:700">' + price + '</td><td style="padding:9px">' + unit + '</td></tr>';
+        '<td style="padding:9px">' + categorySelect + '<div style="font-size:11px;color:#9a5b00;margin-top:5px">' + esc(x.status) + '</div></td>' +
+        '<td style="padding:9px"><input data-review-name="' + index + '" value="' + esc(x.pdfName || "") + '" style="width:100%;min-width:140px;padding:7px;border:1px solid #cbd5e1;border-radius:7px"></td>' +
+        '<td style="padding:9px"><input data-review-price="' + index + '" type="number" min="0.01" step="0.01" value="' + esc(priceValue) + '" placeholder="Enter price" style="width:105px;padding:7px;border:1px solid #cbd5e1;border-radius:7px"></td>' +
+        '<td style="padding:9px"><select data-review-unit="' + index + '" style="padding:7px;border:1px solid #cbd5e1;border-radius:7px"><option value="piece"' + (guessedUnit === "piece" ? " selected" : "") + '>piece</option><option value="kg"' + (guessedUnit === "kg" ? " selected" : "") + '>kg</option><option value="pair"' + (guessedUnit === "pair" ? " selected" : "") + '>pair</option><option value="service"' + (guessedUnit === "service" ? " selected" : "") + '>service</option></select></td>' +
+        '<td style="padding:9px"><button type="button" data-approve-review="' + index + '"' + (canApprove ? "" : " disabled") + ' style="background:#147a43;color:#fff;border:0;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;white-space:nowrap">Approve</button></td></tr>';
     }).join("");
-    const reviewHead = '<table style="width:100%;min-width:760px;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">PDF item</th><th style="padding:9px;text-align:left">Automatic category / status</th><th style="padding:9px;text-align:left">Item name</th><th style="padding:9px;text-align:right">Price ₹</th><th style="padding:9px;text-align:left">Unit</th></tr></thead><tbody>';
+    const reviewHead = '<table style="width:100%;min-width:980px;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">PDF item</th><th style="padding:9px;text-align:left">Choose category</th><th style="padding:9px;text-align:left">Item name</th><th style="padding:9px;text-align:left">Price ₹</th><th style="padding:9px;text-align:left">Unit</th><th style="padding:9px;text-align:left">Action</th></tr></thead><tbody>';
     const tableHead = '<table style="width:100%;border-collapse:collapse;background:white;font-size:13px;margin:8px 0 20px"><thead><tr style="background:#082b50;color:white"><th style="padding:9px;text-align:left">Category</th><th style="padding:9px;text-align:left">Source item name</th><th style="padding:9px;text-align:left">Website matched name</th><th style="padding:9px;text-align:right">Website price</th><th style="padding:9px;text-align:right">File price</th><th style="padding:9px;text-align:left">Page / Row</th><th style="padding:9px;text-align:left">Result</th></tr></thead><tbody>';
     const reviewFullscreenButton = document.getElementById("lw-open-review-fullscreen");
     if (reviewFullscreenButton) reviewFullscreenButton.style.display = result.rows.length ? "inline-block" : "none";
@@ -450,7 +456,7 @@ async function readRateFile(formatIndex) {
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
         (matchedRows.length ? tableHead + renderRows(matchedRows) + '</tbody></table>' : '<p>No unique name matches found.</p>') +
         '<h3 style="color:#9a5b00;margin:16px 0 6px">Not matched / needs review (' + unmatchedRows.length + ')</h3>' +
-        '<p style="font-size:13px;color:#63758a">Recognised PDF sections are categorised automatically. Safe new items and matched price changes can be approved together with the single button above. Ambiguous, duplicate, invalid-price and unsupported-section rows are excluded and will not be changed.</p>' +
+        '<p style="font-size:13px;color:#63758a">প্রতিটি Not Matched row-এর category, item name ও price যাচাই/সংশোধন করে পাশের Approve চাপুন। ভুল বা ফাঁকা price থাকলে আগে price লিখুন। একসঙ্গে eligible item approve করতে উপরের button-টিও ব্যবহার করতে পারবেন।</p>' +
         (unmatchedRows.length ? reviewHead + renderReviewRows(unmatchedRows) + '</tbody></table>' : '<p>All PDF rows matched uniquely.</p>')
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
     if ((pendingChanges.length || pendingNewItems.length) && !(ext === "pdf" && extracted.pageCount === 14 && result.rows.length !== 288)) {
@@ -500,8 +506,8 @@ async function approveReviewRow(rowIndex, button) {
     const sourceName = row && row.pdfName && row.pdfName !== "(blank item name)" ? row.pdfName : name;
     const sourceNameMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[1])===norm(sourceName));
     const categoryMatches = items.map((p,i)=>({p,i})).filter(x=>norm(x.p[0])===norm(category)&&norm(x.p[1])===norm(sourceName));
-    let existingIndex = sourceNameMatches.length===1 ? sourceNameMatches[0].i :
-      (categoryMatches.length===1 ? categoryMatches[0].i : -1);
+    let existingIndex = categoryMatches.length===1 ? categoryMatches[0].i :
+      (sourceNameMatches.length===1 ? sourceNameMatches[0].i : -1);
     if (existingIndex < 0 && sourceNameMatches.length > 1) throw new Error("This item already exists in these categories: " + [...new Set(sourceNameMatches.map(x => x.p[0]))].join(", ") + ". Choose the correct existing category. Only its price will be updated; no duplicate will be created.");
     const savedName = existingIndex >= 0 ? items[existingIndex][1] : name;
     const savedCategory = existingIndex >= 0 ? items[existingIndex][0] : category;
@@ -527,6 +533,8 @@ async function approveReviewRow(rowIndex, button) {
       updatedAt: new Date().toISOString()
     });
     currentCatalogItems = items.map(p => p.slice());
+    pendingNewItems = pendingNewItems.filter(item => item.rowIndex !== rowIndex);
+    if (row) row.status = "Approved";
     window.dispatchEvent(new CustomEvent("lw-catalog-updated", {detail:items}));
     const newCategoryOption = [...document.querySelectorAll('[data-review-category]')];
     for (const select of newCategoryOption) {
