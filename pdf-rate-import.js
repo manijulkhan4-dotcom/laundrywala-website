@@ -46,6 +46,8 @@ function mount() {
   status.insertAdjacentElement("afterend", panel);
   panel.querySelectorAll('[data-read-format]').forEach(button => button.addEventListener("click", () => readRateFile(Number(button.dataset.readFormat))));
   document.getElementById("lw-approve-pdf").addEventListener("click", approveChanges);
+  const bulkReviewButton = document.getElementById("lw-approve-all-unmatched");
+  if (bulkReviewButton) bulkReviewButton.addEventListener("click", approveAllReviewRows);
   const preview = document.getElementById("lw-pdf-preview");
   const fullScreenButton = document.getElementById("lw-open-review-fullscreen");
   fullScreenButton.addEventListener("click", () => {
@@ -455,7 +457,7 @@ async function readRateFile(formatIndex) {
       ? '<p style="font-size:13px;color:#63758a">All ' + result.rows.length + ' extracted file rows are split below. A row is matched only when its website item is uniquely identified. Same-category exact matches are preferred; a single clear spelling variation may be matched. Ambiguous or duplicate rows remain in manual review. No price is changed until you approve.</p>' +
         '<h3 style="color:#17633a;margin:16px 0 6px">Matched names (' + matchedRows.length + ')</h3>' +
         (matchedRows.length ? tableHead + renderRows(matchedRows) + '</tbody></table>' : '<p>No unique name matches found.</p>') +
-        '<h3 style="color:#9a5b00;margin:16px 0 6px">Not matched / needs review (' + unmatchedRows.length + ')</h3>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px"><h3 style="color:#9a5b00;margin:0">Not matched / needs review (' + unmatchedRows.length + ')</h3><button id="lw-approve-all-unmatched" type="button" style="background:#147a43;color:#fff;border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer" ' + (unmatchedRows.length ? "" : "disabled") + '>Approve All Not Matched</button></div>' +
         '<p style="font-size:13px;color:#63758a">প্রতিটি Not Matched row-এর category, item name ও price যাচাই/সংশোধন করে পাশের Approve চাপুন। ভুল বা ফাঁকা price থাকলে আগে price লিখুন। একসঙ্গে eligible item approve করতে উপরের button-টিও ব্যবহার করতে পারবেন।</p>' +
         (unmatchedRows.length ? reviewHead + renderReviewRows(unmatchedRows) + '</tbody></table>' : '<p>All PDF rows matched uniquely.</p>')
       : '<p style="padding:12px;background:#fff4d6;border-radius:8px">No explicit priced rows were detected. Nothing has been changed.</p>';
@@ -472,6 +474,77 @@ async function readRateFile(formatIndex) {
     setStatus(error.message || "Could not read this file. Please check the format and try again.", true);
   } finally {
     readButton.disabled = false;
+  }
+}
+async function approveAllReviewRows() {
+  const button = document.getElementById("lw-approve-all-unmatched");
+  if (!signedOwner || !auth.currentUser || auth.currentUser.email !== OWNER) return showApprovalMessage("Owner sign-in expired. Please sign in again.", true);
+  const rows = pendingReviewRows.map((row, index) => ({row,index,tableRow:document.querySelector('[data-review-row="' + index + '"]')}))
+    .filter(x => x.tableRow && x.row && x.row.status !== "Approved");
+  if (!rows.length) return showApprovalMessage("There are no unmatched rows waiting for approval.", true);
+  const ready = [];
+  const invalid = [];
+  for (const entry of rows) {
+    const tr = entry.tableRow;
+    const categorySelect = tr.querySelector("[data-review-category]");
+    const customCategory = tr.querySelector("[data-custom-category]");
+    const category = categorySelect && categorySelect.value === "__new__" ? (customCategory ? customCategory.value.trim() : "") : (categorySelect ? categorySelect.value.trim() : "");
+    const name = (tr.querySelector("[data-review-name]") || {}).value?.trim() || "";
+    const price = Number((tr.querySelector("[data-review-price]") || {}).value);
+    const unit = (tr.querySelector("[data-review-unit]") || {}).value || "";
+    if (!category || !name || !Number.isFinite(price) || price <= 0 || price > 100000 || !unit) { invalid.push(entry.index); continue; }
+    ready.push({...entry,category,name,price,unit});
+  }
+  if (!ready.length) return showApprovalMessage("No unmatched rows have complete category, item name, price and unit details. Please fill them in first.", true);
+  if (!window.confirm("Approve " + ready.length + " complete unmatched rows in one operation? Incomplete rows will be skipped. Existing items will only have their price updated; duplicate items will not be created.")) return;
+  button.disabled = true;
+  setStatus("Approving " + ready.length + " unmatched rows together…");
+  try {
+    const snapshot = await getDoc(catalogRef);
+    if (!snapshot.exists()) throw new Error("Live catalogue not found. Nothing saved.");
+    const data = snapshot.data();
+    const items = getCatalogItems(data).map(p => p.slice());
+    const changes = [];
+    const approvedEntries = [];
+    const skipped = [];
+    for (const entry of ready) {
+      const sourceName = entry.row.pdfName && entry.row.pdfName !== "(blank item name)" ? entry.row.pdfName : entry.name;
+      const sameName = items.map((p,i)=>({p,i})).filter(x=>normalize(x.p[1])===normalize(sourceName));
+      const sameCategory = items.map((p,i)=>({p,i})).filter(x=>normalize(x.p[0])===normalize(entry.category)&&normalize(x.p[1])===normalize(sourceName));
+      const existing = sameCategory.length===1 ? sameCategory[0] : (sameName.length===1 ? sameName[0] : null);
+      if (sameName.length > 1 && sameCategory.length !== 1) { skipped.push(entry.index); continue; }
+      if (existing) {
+        const oldPrice = Number(existing.p[2]);
+        existing.p[2] = entry.price;
+        changes.push({category:existing.p[0],name:existing.p[1],unit:existing.p[3],oldPrice,newPrice:entry.price,sourceItem:entry.row.pdfName,sourcePage:entry.row.page,action:"updated-existing-item-price-only"});
+      } else {
+        if (items.some(p=>normalize(p[1])===normalize(entry.name))) { skipped.push(entry.index); continue; }
+        items.push([entry.category,entry.name,entry.price,entry.unit]);
+        changes.push({category:entry.category,name:entry.name,unit:entry.unit,oldPrice:null,newPrice:entry.price,sourceItem:entry.row.pdfName,sourcePage:entry.row.page,action:"created-category-or-item"});
+      }
+      approvedEntries.push(entry);
+    }
+    if (!changes.length) throw new Error("No unmatched rows could be safely approved. Check duplicate names or category selections.");
+    const history = Array.isArray(data.rateHistory) ? data.rateHistory.slice() : [];
+    history.unshift({fileName:currentFileName,approvedAt:new Date().toISOString(),approvedBy:OWNER,changeCount:changes.length,changes});
+    await setDoc(catalogRef,{...data,items:items.map(p=>({category:p[0],name:p[1],price:Number(p[2]),unit:p[3]})),rateHistory:history.slice(0,10),updatedAt:new Date().toISOString()});
+    currentCatalogItems = items.map(p=>p.slice());
+    const done = new Set(approvedEntries.map(x=>x.index));
+    for (const entry of approvedEntries) {
+      entry.row.status = "Approved";
+      entry.tableRow.innerHTML = '<td colspan="7" style="padding:12px;background:#e7f4ec;color:#17633a;font-weight:700">✓ Approved and saved: ' + esc(entry.name) + ' — ₹' + entry.price.toLocaleString("en-IN") + ' / ' + esc(entry.unit) + '</td>';
+    }
+    pendingNewItems = pendingNewItems.filter(item=>!done.has(item.rowIndex));
+    window.dispatchEvent(new CustomEvent("lw-catalog-updated",{detail:items}));
+    button.textContent = "Approved " + approvedEntries.length + " Rows";
+    button.disabled = true;
+    setStatus("Bulk approval complete: " + approvedEntries.length + " unmatched rows saved. " + invalid.length + " incomplete and " + skipped.length + " ambiguous/duplicate rows skipped.");
+    showApprovalMessage("Bulk approval successful: " + approvedEntries.length + " unmatched rows saved together. " + (invalid.length + skipped.length) + " rows were skipped because details were incomplete or duplicate/ambiguous.");
+  } catch (error) {
+    console.error("Laundrywala bulk unmatched approval:",error);
+    setStatus("Bulk approval failed: " + (error.message || "Please try again."),true);
+    showApprovalMessage("Bulk approval failed: " + (error.message || "Please try again."),true);
+    button.disabled = false;
   }
 }
 async function approveReviewRow(rowIndex, button) {
