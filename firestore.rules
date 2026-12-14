@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public store gallery: visitors can view photos.
+    match /storeGallery/{photoId} {
+      allow read: if true;
+      // Only the authenticated Laundrywala owner account can publish or remove photos.
+      allow create, delete: if request.auth != null
+        && request.auth.token.email == "laundrywala.hinjawati@gmail.com";
+      // Gallery photos are immutable after upload; replace by delete + upload.
+      allow update: if false;
+    }
+
+    // Keep the existing catalog available to the public and writable only by the owner.
+    match /catalog/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email == "laundrywala.hinjawati@gmail.com";
+    }
+  }
+}
