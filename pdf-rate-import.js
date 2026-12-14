@@ -46,8 +46,6 @@ function mount() {
   status.insertAdjacentElement("afterend", panel);
   panel.querySelectorAll('[data-read-format]').forEach(button => button.addEventListener("click", () => readRateFile(Number(button.dataset.readFormat))));
   document.getElementById("lw-approve-pdf").addEventListener("click", approveChanges);
-  const bulkReviewButton = document.getElementById("lw-approve-all-unmatched");
-  if (bulkReviewButton) bulkReviewButton.addEventListener("click", approveAllReviewRows);
   const preview = document.getElementById("lw-pdf-preview");
   const fullScreenButton = document.getElementById("lw-open-review-fullscreen");
   fullScreenButton.addEventListener("click", () => {
@@ -81,7 +79,10 @@ function mount() {
       if (custom) custom.hidden = select.value !== "__new__";
     }
   });
+  // Bulk button is rendered later inside preview.innerHTML; delegate on persistent container.
   preview.addEventListener("click", event => {
+    const bulkButton = event.target.closest("#lw-approve-all-unmatched");
+    if (bulkButton) { approveAllReviewRows(); return; }
     const button = event.target.closest("[data-approve-review]");
     if (button) approveReviewRow(Number(button.dataset.approveReview), button);
   });
