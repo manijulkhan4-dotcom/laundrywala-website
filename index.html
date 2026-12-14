@@ -1117,7 +1117,9 @@ try{
   if(!password){status.textContent="Please enter your password.";return;}
   button.disabled=true;button.textContent="Signing in…";status.textContent="Checking owner account…";
   try{
-   await signInWithEmailAndPassword(auth,email,password);
+   const credential=await signInWithEmailAndPassword(auth,email,password);
+   window.LW_FIREBASE_AUTH=auth;
+   window.LW_OWNER_AUTH_USER=credential.user;
    status.textContent="Sign-in successful. Opening Owner Panel…";
   }catch(e){
    const messages={
