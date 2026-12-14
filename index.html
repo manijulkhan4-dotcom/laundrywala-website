@@ -868,7 +868,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#145b8d!important
    <div style="height:1px;background:#d8e1eb;margin:18px 0"></div>
    <h4>Set / Change Owner PIN</h4>
    <p class="muted" style="font-size:13px">A 4–6 digit PIN is saved only in this browser as a local quick-lock code. It does not replace your Firebase password or secure your account on other devices.</p>
-   <input id="lw-current-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Current PIN (if already set)" style="width:100%;margin:6px 0">
+   <input id="lw-current-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Current PIN (optional)" style="width:100%;margin:6px 0">
    <input id="lw-new-pin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 digit PIN" style="width:100%;margin:6px 0">
    <input id="lw-confirm-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Confirm new PIN" style="width:100%;margin:6px 0">
    <button id="lw-save-pin" type="button">Save / Change PIN</button>
@@ -1128,8 +1128,8 @@ try{
   if(!auth.currentUser||String(auth.currentUser.email||"").toLowerCase()!==OWNER.toLowerCase()){securityMessage("Please sign in to the authorised Owner account first.",true);return;}
   if(!/^\\d{4,6}$/.test(newPin)||newPin!==confirmPin){securityMessage("PIN must contain 4–6 digits and both entries must match.",true);return;}
   btn.disabled=true;btn.textContent="Saving…";
-  try{const stored=localStorage.getItem(pinKey);if(stored){if(!/^\\d{4,6}$/.test(oldPin)){securityMessage("Enter your current PIN first.",true);return;}const parsed=JSON.parse(stored);if(await pinHash(oldPin,parsed.salt)!==parsed.hash){securityMessage("Current PIN is incorrect.",true);return;}}
-   const salt=crypto.randomUUID();localStorage.setItem(pinKey,JSON.stringify({salt,hash:await pinHash(newPin,salt)}));document.getElementById("lw-current-pin").value="";document.getElementById("lw-new-pin").value="";document.getElementById("lw-confirm-pin").value="";securityMessage("PIN saved on this browser. Keep your Firebase password safe as well.");
+  try{const stored=localStorage.getItem(pinKey);if(stored&&oldPin){if(!/^\\d{4,6}$/.test(oldPin)){securityMessage("Current PIN must contain 4–6 digits.",true);return;}const parsed=JSON.parse(stored);if(await pinHash(oldPin,parsed.salt)!==parsed.hash){securityMessage("Current PIN is incorrect. Leave it blank to reset after Owner sign-in.",true);return;}}
+   const salt=crypto.randomUUID();localStorage.setItem(pinKey,JSON.stringify({salt,hash:await pinHash(newPin,salt)}));document.getElementById("lw-current-pin").value="";document.getElementById("lw-new-pin").value="";document.getElementById("lw-confirm-pin").value="";securityMessage("PIN saved on this browser. If you forgot it, sign in as Owner and leave Current PIN blank to set a new one.");
   }catch(e){securityMessage("Could not save PIN in this browser: "+(e.message||"Storage unavailable."),true);}
   finally{btn.disabled=false;btn.textContent="Save / Change PIN";}
  });
