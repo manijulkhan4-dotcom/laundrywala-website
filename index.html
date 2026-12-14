@@ -858,6 +858,22 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#145b8d!important
   <input id="owner-filter" placeholder="Search item or category..." style="margin-bottom:12px">
   <div id="owner-items"></div>
 
+  <section id="lw-owner-security" style="margin:18px 0;padding:16px;border:1px solid #d8e1eb;border-radius:14px;background:#f8fafc">
+   <h3 style="margin-top:0;color:#082b50">Owner Security Settings</h3>
+   <h4>Change Owner Password</h4>
+   <input id="lw-current-password" type="password" autocomplete="current-password" placeholder="Current password" style="width:100%;margin:6px 0">
+   <input id="lw-new-password" type="password" autocomplete="new-password" placeholder="New password (minimum 6 characters)" style="width:100%;margin:6px 0">
+   <input id="lw-confirm-password" type="password" autocomplete="new-password" placeholder="Confirm new password" style="width:100%;margin:6px 0">
+   <button id="lw-change-password" type="button">Change Password</button>
+   <div style="height:1px;background:#d8e1eb;margin:18px 0"></div>
+   <h4>Set / Change Owner PIN</h4>
+   <p class="muted" style="font-size:13px">A 4–6 digit PIN is saved only in this browser as a local quick-lock code. It does not replace your Firebase password or secure your account on other devices.</p>
+   <input id="lw-current-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Current PIN (if already set)" style="width:100%;margin:6px 0">
+   <input id="lw-new-pin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 digit PIN" style="width:100%;margin:6px 0">
+   <input id="lw-confirm-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Confirm new PIN" style="width:100%;margin:6px 0">
+   <button id="lw-save-pin" type="button">Save / Change PIN</button>
+   <p id="lw-security-status" role="status" aria-live="polite" style="font-weight:600;margin-bottom:0"></p>
+  </section>
   <div class="lw-owner-gallery">
    <h3>Store Gallery</h3>
    <p class="muted">Photo upload is temporarily disabled while the Firebase owner sign-in issue is being fixed. Existing published photos remain visible on the website.</p>
@@ -882,7 +898,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#145b8d!important
 </script>
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1094,6 +1110,30 @@ try{
  const auth=window.LW_FIREBASE_AUTH||getAuth(app);
  window.LW_FIREBASE_AUTH=auth;
  const db=getFirestore(app); fallbackDb=db; fallbackCatalogRef=doc(db,"catalog","items");
+ const securityStatus=document.getElementById("lw-security-status");
+ const securityMessage=(msg,bad=false)=>{if(securityStatus){securityStatus.textContent=msg;securityStatus.style.color=bad?"#a12626":"#17633a";}};
+ document.getElementById("lw-change-password")?.addEventListener("click",async()=>{
+  const user=auth.currentUser,current=document.getElementById("lw-current-password").value,next=document.getElementById("lw-new-password").value,confirmNext=document.getElementById("lw-confirm-password").value,btn=document.getElementById("lw-change-password");
+  if(!user||String(user.email||"").toLowerCase()!==OWNER.toLowerCase()){securityMessage("Please sign in to the authorised Owner account first.",true);return;}
+  if(!current||next.length<6||next!==confirmNext){securityMessage("Enter your current password and matching new passwords (at least 6 characters).",true);return;}
+  btn.disabled=true;btn.textContent="Updating…";
+  try{const credential=EmailAuthProvider.credential(user.email,current);await reauthenticateWithCredential(user,credential);await updatePassword(user,next);document.getElementById("lw-current-password").value="";document.getElementById("lw-new-password").value="";document.getElementById("lw-confirm-password").value="";securityMessage("Owner password changed successfully.");}
+  catch(e){const msg=e.code==="auth/invalid-credential"?"Current password is incorrect.":e.code==="auth/weak-password"?"Choose a stronger password (at least 6 characters).":e.code==="auth/requires-recent-login"?"Please sign out and sign in again, then retry.":(e.code||e.message||"Password change failed.");securityMessage("Password change failed: "+msg,true);}
+  finally{btn.disabled=false;btn.textContent="Change Password";}
+ });
+ const pinKey="lw_owner_pin_v1_"+OWNER.toLowerCase();
+ async function pinHash(pin,salt){const bytes=new TextEncoder().encode(salt+":"+pin);const digest=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+ document.getElementById("lw-save-pin")?.addEventListener("click",async()=>{
+  const oldPin=document.getElementById("lw-current-pin").value,newPin=document.getElementById("lw-new-pin").value,confirmPin=document.getElementById("lw-confirm-pin").value,btn=document.getElementById("lw-save-pin");
+  if(!auth.currentUser||String(auth.currentUser.email||"").toLowerCase()!==OWNER.toLowerCase()){securityMessage("Please sign in to the authorised Owner account first.",true);return;}
+  if(!/^\\d{4,6}$/.test(newPin)||newPin!==confirmPin){securityMessage("PIN must contain 4–6 digits and both entries must match.",true);return;}
+  btn.disabled=true;btn.textContent="Saving…";
+  try{const stored=localStorage.getItem(pinKey);if(stored){if(!/^\\d{4,6}$/.test(oldPin)){securityMessage("Enter your current PIN first.",true);return;}const parsed=JSON.parse(stored);if(await pinHash(oldPin,parsed.salt)!==parsed.hash){securityMessage("Current PIN is incorrect.",true);return;}}
+   const salt=crypto.randomUUID();localStorage.setItem(pinKey,JSON.stringify({salt,hash:await pinHash(newPin,salt)}));document.getElementById("lw-current-pin").value="";document.getElementById("lw-new-pin").value="";document.getElementById("lw-confirm-pin").value="";securityMessage("PIN saved on this browser. Keep your Firebase password safe as well.");
+  }catch(e){securityMessage("Could not save PIN in this browser: "+(e.message||"Storage unavailable."),true);}
+  finally{btn.disabled=false;btn.textContent="Save / Change PIN";}
+ });
+
  const logout=document.getElementById("owner-logout");
  logout.addEventListener("click",async()=>{
   logout.disabled=true;logout.textContent="Signing out…";
