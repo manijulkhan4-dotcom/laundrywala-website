@@ -899,6 +899,7 @@ const firebaseConfig = {
 };
 const OWNER="laundrywala.hinjawadi@gmail.com";
 const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),catalogRef=doc(db,"catalog","items");
+window.LW_FIREBASE_AUTH=auth;
 const panel=document.getElementById("owner-panel"),login=document.getElementById("owner-login"),tools=document.getElementById("owner-tools");
 const status=document.getElementById("owner-status"),list=document.getElementById("owner-items");
 let catalogItems=Array.isArray(window.LW_PRODUCTS)?window.LW_PRODUCTS:null;
@@ -1094,7 +1095,8 @@ window.addEventListener("lw-catalog-updated",e=>{if(Array.isArray(e.detail)){fal
 
 try{
  const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config);
- const auth=getAuth(app);
+ const auth=window.LW_FIREBASE_AUTH||getAuth(app);
+ window.LW_FIREBASE_AUTH=auth;
  const db=getFirestore(app); fallbackDb=db; fallbackCatalogRef=doc(db,"catalog","items");
  const logout=document.getElementById("owner-logout");
  logout.addEventListener("click",async()=>{
@@ -1375,7 +1377,7 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyCJb5pmI_f_vMvF9OCSJnJhIhRveiV-75o",authDomain:"laundrywala-4e98a.firebaseapp.com",projectId:"laundrywala-4e98a",storageBucket:"laundrywala-4e98a.firebasestorage.app",messagingSenderId:"302721522136",appId:"1:302721522136:web:a29f529faca8686e4f3aad"};
-const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),gallery=collection(db,"storeGallery"),OWNER="laundrywala.hinjawati@gmail.com";
+const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(cfg),auth=window.LW_FIREBASE_AUTH||getAuth(app),db=getFirestore(app),gallery=collection(db,"storeGallery"),OWNER="laundrywala.hinjawati@gmail.com";
 const publicGrid=document.getElementById("lw-gallery-grid"),fileInput=document.getElementById("lw-gallery-files"),status=document.getElementById("lw-gallery-upload-status"),adminList=document.getElementById("lw-gallery-admin-list");
 const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function setStatus(t,bad=false){if(status){status.textContent=t;status.style.color=bad?"#a12626":"#29445e";}}
